@@ -77,7 +77,7 @@ try:
     time.sleep(1)
     ecu = start("ecu", build / "StripTill", "--lang", lang)
     tractor = start("tractor", build / "StripTill", "--tractor")
-    vt = start("vt", build / "HeadlessVT", "127.0.0.1:30001")
+    vt = start("vt", build / "HeadlessVT", "127.0.0.1:30000")
     processes += [ecu, tractor, vt]
     wait(9000)
     check("pool accepted", "ok" in answer("pool parsed"))

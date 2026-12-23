@@ -46,11 +46,13 @@ There is no DDI for revolutions per area, so the general "count per area" is use
 You need the [Proemion hub](https://github.com/gunicsba/AgIsoStack-plus-plus/tree/gunicsba/proemion-hub/tools/proemion_hub) and AgIsoVirtualTerminal. Step by step: [gunicsba.github.io/ISOBUS/otthoni_proba_en.html](https://gunicsba.github.io/ISOBUS/otthoni_proba_en.html)
 
 ```
-StripTill --lang en --interface 127.0.0.1:30000   the virtual implement
-StripTill --tractor --interface 127.0.0.1:30000   a virtual tractor: speed, PTO, hitch
+StripTill --lang en     the virtual implement, port 30002
+StripTill --tractor     a virtual tractor: speed, PTO, hitch, port 30003
 ```
 
-Both windows take commands. Tractor: `speed 8`, `pto 540`, `hitch 10`. Implement: `supply 50` (bar), `ain 0 1500` (mV, −1 = back to the simulation), `sensor 0 0` (sensor fault), `din 0 1`, `flow 0 42`.
+The hub's ports 30000–30004 are all one bus. We use one per program: 30000 VT, 30001 TC, 30002 implement, 30003 tractor. Change it with `--interface 127.0.0.1:<port>`.
+
+The tractor window takes single keys, each press is a random step: `S`/`s` speed up/down 0.2–0.4 km/h, `P`/`p` PTO up/down 200–400 rpm, `H`/`h` hitch up/down 5–15 %, `0` stop. The implement takes commands, with Enter: `supply 50` (bar), `ain 0 1500` (mV, −1 = back to the simulation), `sensor 0 0` (sensor fault), `din 0 1`, `flow 0 42`.
 
 Build: `cmake -S . -B build && cmake --build build`. Test: `build/CoreTests`, and for the whole chain `python tests/end_to_end.py build <proemion_hub.py> out en`.
 

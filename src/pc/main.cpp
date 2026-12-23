@@ -1,5 +1,6 @@
 // The strip-till ECU on a PC, with a simulated machine. "--tractor" runs a simulated tractor instead.
 #include "../app/app.hpp"
+#include "keyboard.hpp"
 #include "plant.hpp"
 
 #include "isobus/hardware_integration/available_can_drivers.hpp"
@@ -8,7 +9,9 @@
 #include "isobus/isobus/can_stack_logger.hpp"
 
 #include <csignal>
+#include <iomanip>
 #include <iostream>
+#include <random>
 #include <sstream>
 #include <thread>
 
@@ -58,23 +61,81 @@ namespace
 		speeds.initialize();
 		float speed = 8, pto = 540, hitch = 10;
 		double distance = 0;
-		std::cout << "Commands: speed <km/h>, pto <rpm>, hitch <%>\n";
+		// On a console every key press changes a value by a random step, like a real tractor would drift.
+		// Without one (tests, scripts) it reads lines: speed 8, pto 540, hitch 10
+		Keyboard keyboard;
+		std::mt19937 generator(std::random_device{}());
+		auto step = [&](float low, float high) { return std::uniform_real_distribution<float>(low, high)(generator); };
+		auto show = [&]() {
+			std::cout << "\r" << std::fixed << std::setprecision(1) << "speed " << speed << " km/h   PTO " << std::setprecision(0) << pto << " rpm   hitch " << hitch << " %      "
+			          << (keyboard.is_console() ? "" : "\n") << std::flush;
+		};
+		if (keyboard.is_console())
+		{
+			std::cout << "S / s   speed  + / -\nP / p   PTO    + / -\nH / h   hitch  up / down\n0       stop (speed 0)\n\n";
+		}
+		else
+		{
+			std::thread(read_lines).detach();
+		}
+		show();
 		while (running)
 		{
+			bool changed = false;
+			for (int key = keyboard.read(); key >= 0; key = keyboard.read())
+			{
+				changed = true;
+				switch (key)
+				{
+					case 'S':
+						speed += step(0.2f, 0.4f);
+						break;
+					case 's':
+						speed -= step(0.2f, 0.4f);
+						break;
+					case 'P':
+						pto += step(200, 400);
+						break;
+					case 'p':
+						pto -= step(200, 400);
+						break;
+					case 'H':
+						hitch += step(5, 15);
+						break;
+					case 'h':
+						hitch -= step(5, 15);
+						break;
+					case '0':
+						speed = 0;
+						break;
+					case 3: // Ctrl+C, which some consoles hand over as a key
+						running = false;
+						break;
+					default:
+						changed = false;
+						break;
+				}
+			}
 			for (const auto &line : take_lines())
 			{
 				std::istringstream in(line);
 				std::string what;
 				float value = 0;
 				in >> what >> value;
-				value = std::max(0.0f, value);
 				if ("speed" == what)
-					speed = std::min(value, 60.0f);
+					speed = value;
 				else if ("pto" == what)
-					pto = std::min(value, 2000.0f);
+					pto = value;
 				else if ("hitch" == what)
-					hitch = std::min(value, 100.0f);
-				std::cout << "speed " << speed << " km/h, pto " << pto << " rpm, hitch " << hitch << " %" << std::endl;
+					hitch = value;
+				changed = true;
+			}
+			speed = std::max(0.0f, std::min(speed, 60.0f));
+			pto = std::max(0.0f, std::min(pto, 1200.0f));
+			hitch = std::max(0.0f, std::min(hitch, 100.0f));
+			if (changed)
+			{
+				show();
 			}
 			const auto speedRaw = static_cast<std::uint16_t>(speed / 0.0036f);
 			distance += speed / 3.6 * 0.1 * 1000;
@@ -138,7 +199,7 @@ namespace
 
 int main(int argc, char **argv)
 {
-	std::string address = "127.0.0.1:30000", settings = "strip_till_settings.bin";
+	std::string address, settings = "strip_till_settings.bin";
 	bool english = false, tractor = false, verbose = false;
 	for (int i = 1; i < argc; i++)
 	{
@@ -157,6 +218,13 @@ int main(int argc, char **argv)
 			return 1;
 		}
 	}
+	if (address.empty())
+	{
+		// The hub puts all its ports on one bus. One port per program just makes its log easier to read:
+		// 30000 VT, 30001 TC, 30002 implement, 30003 tractor
+		address = tractor ? "127.0.0.1:30003" : "127.0.0.1:30002";
+	}
+	keep_console_running();
 	std::signal(SIGINT, [](int) { running = false; });
 
 	Logger logger;
@@ -170,11 +238,15 @@ int main(int argc, char **argv)
 		std::cout << "No connection to " << address << ". Is the hub running?" << std::endl;
 		return 1;
 	}
-	std::thread(read_lines).detach();
 	if (tractor)
+	{
 		run_tractor();
+	}
 	else
+	{
+		std::thread(read_lines).detach();
 		run_implement(english, settings.c_str());
+	}
 	CANHardwareInterface::stop();
 	return 0;
 }

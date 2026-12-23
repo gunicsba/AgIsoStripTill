@@ -46,11 +46,13 @@ A fordulat/m²-re nincs külön DDI, ezért az általános „darab/terület” 
 Kell hozzá a [Proemion hub](https://github.com/gunicsba/AgIsoStack-plus-plus/tree/gunicsba/proemion-hub/tools/proemion_hub) és az AgIsoVirtualTerminal. Lépésről lépésre: [gunicsba.github.io/ISOBUS/otthoni_proba_hu.html](https://gunicsba.github.io/ISOBUS/otthoni_proba_hu.html)
 
 ```
-StripTill --interface 127.0.0.1:30000             a virtuális munkagép
-StripTill --tractor --interface 127.0.0.1:30000   virtuális traktor: sebesség, TLT, függesztés
+StripTill               a virtuális munkagép, 30002-es port
+StripTill --tractor     virtuális traktor: sebesség, TLT, függesztés, 30003-as port
 ```
 
-A két ablakba parancsok írhatók. Traktor: `speed 8`, `pto 540`, `hitch 10`. Munkagép: `supply 50` (betáp bar), `ain 0 1500` (mV, −1 = vissza a szimulációra), `sensor 0 0` (szenzorhiba), `din 0 1`, `flow 0 42`.
+A hub 30000–30004-es portjai mind ugyanaz a busz. Programonként egyet használunk: 30000 VT, 30001 TC, 30002 munkagép, 30003 traktor. Átírni így lehet: `--interface 127.0.0.1:<port>`.
+
+A traktor ablakában elég egy gombot nyomni, minden nyomás véletlen lépés: `S`/`s` gyorsít/lassít 0,2–0,4 km/h-val, `P`/`p` TLT fel/le 200–400 fordulattal, `H`/`h` függesztés emel/enged 5–15 %-kal, `0` megáll. A munkagép ablakába parancsot írj, Enterrel: `supply 50` (betáp bar), `ain 0 1500` (mV, −1 = vissza a szimulációra), `sensor 0 0` (szenzorhiba), `din 0 1`, `flow 0 42`.
 
 Fordítás: `cmake -S . -B build && cmake --build build`. Teszt: `build/CoreTests`, a teljes lánc pedig `python tests/end_to_end.py build <proemion_hub.py> out`.
 

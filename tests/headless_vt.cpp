@@ -76,7 +76,7 @@ public:
 
 int main(int argc, char **argv)
 {
-	auto driver = std::make_shared<ProemionCANLinkInterface>(argc > 1 ? argv[1] : "127.0.0.1:30001");
+	auto driver = std::make_shared<ProemionCANLinkInterface>(argc > 1 ? argv[1] : "127.0.0.1:30000");
 	CANHardwareInterface::set_number_of_can_channels(1);
 	CANHardwareInterface::assign_can_channel_frame_handler(0, driver);
 	if (!CANHardwareInterface::start() || !driver->get_is_valid())
