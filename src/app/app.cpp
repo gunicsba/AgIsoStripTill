@@ -3,6 +3,7 @@
 
 #include "isobus/isobus/can_general_parameter_group_numbers.hpp"
 #include "isobus/isobus/can_network_manager.hpp"
+#include "isobus/isobus/can_parameter_group_number_request_protocol.hpp"
 #include "isobus/isobus/isobus_standard_data_description_indices.hpp"
 #include "pool_data.hpp"
 #include "pool_ids.hpp"
@@ -20,6 +21,10 @@ namespace
 	constexpr std::uint32_t PGN_REAR_HITCH = 65093; // position: byte 1, 0.4 %; in-work: byte 2, bits 7-8
 	constexpr std::uint32_t BUS_TIMEOUT_MS = 1500;
 	constexpr std::uint32_t SAVE_DELAY_MS = 2000;
+	constexpr std::uint32_t PGN_VT_TO_ECU = static_cast<std::uint32_t>(CANLibParameterGroupNumber::VirtualTerminalToECU);
+	constexpr std::uint8_t VT_STATUS = 0xFE;
+	constexpr std::uint32_t VT_SILENT_MS = 4000; // the status comes every second
+	constexpr std::uint32_t CLAIM_REQUEST_INTERVAL_MS = 3000;
 	constexpr std::int32_t PASCAL_PER_BAR = 100000;
 	constexpr std::int32_t Y_OFFSET = 50000;
 	constexpr std::int32_t PRESSURE_OFFSET = 10000; // so that a pressure below 0 can be shown while calibrating
@@ -106,12 +111,12 @@ void App::start()
 		const std::lock_guard<std::recursive_mutex> lock(mutex);
 		tractor.machine = { data->get_machine_speed() * 0.0036f, hal.millis(), true };
 	});
-	for (std::uint32_t pgn : { PGN_REAR_PTO, PGN_FRONT_PTO, PGN_REAR_HITCH })
+	vt = std::make_shared<VirtualTerminalClient>(vtPartner, ecu); // on_can_message() uses it
+	for (std::uint32_t pgn : { PGN_REAR_PTO, PGN_FRONT_PTO, PGN_REAR_HITCH, PGN_VT_TO_ECU })
 	{
 		CANNetworkManager::CANNetwork.add_any_control_function_parameter_group_number_callback(pgn, on_can_message, this);
 	}
 
-	vt = std::make_shared<VirtualTerminalClient>(vtPartner, ecu);
 	const std::uint8_t *data = english ? pool::POOL_EN : pool::POOL_HU;
 	const std::uint32_t size = english ? sizeof(pool::POOL_EN) : sizeof(pool::POOL_HU);
 	std::uint32_t hash = 2166136261U; // the label follows the pool, so a VT never shows an old stored one
@@ -163,6 +168,13 @@ void App::on_can_message(const CANMessage &message, void *parent)
 	const std::uint16_t raw = message.get_uint16_at(0);
 	switch (message.get_identifier().get_parameter_group_number())
 	{
+		case PGN_VT_TO_ECU:
+			if (VT_STATUS == message.get_uint8_at(0))
+			{
+				const bool ours = message.get_source_control_function() == app.vt->get_partner_control_function();
+				(ours ? app.vtStatusTime : app.otherVtStatusTime) = now;
+			}
+			break;
 		case PGN_REAR_PTO:
 			if (raw < 0xFB00)
 				app.tractor.rearPto = { raw * 0.125f, now, true };
@@ -180,6 +192,21 @@ void App::on_can_message(const CANMessage &message, void *parent)
 			break;
 		default:
 			break;
+	}
+}
+
+// The stack stays with the VT it found first, and only sees that it left when it does not answer two requests
+// for address claim. Nobody sends those if one VT is swapped for another, or if the VT restarts with another
+// NAME (its number was changed), and then the screens never come back. So ask for the claims ourselves.
+void App::find_replaced_vt(std::uint32_t now)
+{
+	const auto partner = vt->get_partner_control_function();
+	const bool silent = now - vtStatusTime > VT_SILENT_MS;
+	const bool otherVt = 0 != otherVtStatusTime && now - otherVtStatusTime < VT_SILENT_MS;
+	if (silent && (partner->get_address_valid() || otherVt) && now - claimRequestTime > CLAIM_REQUEST_INTERVAL_MS)
+	{
+		claimRequestTime = now;
+		ParameterGroupNumberRequestProtocol::request_parameter_group_number(static_cast<std::uint32_t>(CANLibParameterGroupNumber::AddressClaim), ecu, nullptr);
 	}
 }
 
@@ -466,6 +493,7 @@ void App::update()
 {
 	const std::lock_guard<std::recursive_mutex> lock(mutex);
 	const std::uint32_t now = hal.millis();
+	find_replaced_vt(now);
 
 	const char *speedSource;
 	read_speed(speedSource);

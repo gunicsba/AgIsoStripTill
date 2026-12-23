@@ -58,6 +58,7 @@ private:
 	static bool on_tc_command(std::uint16_t element, std::uint16_t ddi, std::int32_t value, void *parent);
 
 	bool fresh(const BusValue &value) const;
+	void find_replaced_vt(std::uint32_t now);
 	void read_speed(const char *&source);
 	std::map<std::uint16_t, Setting> page_settings();
 	void handle(const Event &event);
@@ -81,6 +82,9 @@ private:
 	std::unique_ptr<isobus::SpeedMessagesInterface> speedMessages;
 
 	TractorData tractor;
+	std::uint32_t vtStatusTime = 0; // of the VT we are connected to
+	std::uint32_t otherVtStatusTime = 0;
+	std::uint32_t claimRequestTime = 0;
 	float speed = 0; // km/h
 	float pto = 0; // rpm
 	float revsPerArea = 0; // 1/m2
