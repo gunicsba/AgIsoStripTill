@@ -10,6 +10,7 @@ constexpr std::uint16_t DM_TEST = 1003;
 constexpr std::uint16_t DM_BUS = 1004;
 constexpr std::uint16_t DM_GEO = 1005;
 constexpr std::uint16_t AM_FAULT = 1100;
+constexpr std::uint16_t AM_SPEED = 1101;
 constexpr std::uint16_t KEY_ONOFF = 5000;
 constexpr std::uint16_t KEY_CAL = 5001;
 constexpr std::uint16_t KEY_OUT = 5002;

@@ -55,7 +55,7 @@ StripTill --tractor     virtuális traktor: sebesség, TLT, függesztés, 30003-
 
 A hub 30000–30004-es portjai mind ugyanaz a busz. Programonként egyet használunk: 30000 VT, 30001 TC, 30002 munkagép, 30003 traktor. Átírni így lehet: `--interface 127.0.0.1:<port>`.
 
-A traktor ablakában elég egy gombot nyomni, minden nyomás véletlen lépés: `S`/`s` gyorsít/lassít 0,2–0,4 km/h-val, `P`/`p` TLT fel/le 200–400 fordulattal, `H`/`h` függesztés emel/enged 5–15 %-kal, `0` megáll. A munkagép ablakába parancsot írj, Enterrel: `supply 50` (betáp bar), `ain 0 1500` (mV, −1 = vissza a szimulációra), `sensor 0 0` (szenzorhiba), `din 0 1`, `flow 0 42`.
+A traktor ablakában elég egy gombot nyomni, minden nyomás véletlen lépés: `S`/`s` gyorsít/lassít 0,2–0,4 km/h-val, `P`/`p` TLT fel/le 200–400 fordulattal, `H`/`h` függesztés emel/enged 5–15 %-kal, `0` megáll, `X`/`x` a sebességjel ki/be. A munkagép ablakába parancsot írj, Enterrel: `supply 50` (betáp bar), `ain 0 1500` (mV, −1 = vissza a szimulációra), `sensor 0 0` (szenzorhiba), `din 0 1`, `flow 0 42`.
 
 Fordítás: `cmake -S . -B build && cmake --build build`. Teszt: `build/CoreTests`, a teljes lánc pedig `python tests/end_to_end.py build <proemion_hub.py> out`.
 

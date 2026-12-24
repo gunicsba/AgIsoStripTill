@@ -221,6 +221,7 @@ void App::tick(const agiso::Inputs &in)
 	{
 		geometryEdited = false;
 	}
+	check_speed(in);
 	report_faults();
 	if (in.tcConnected)
 	{
@@ -368,7 +369,7 @@ void App::on_vt_connected()
 	sentNumbers.clear();
 	sentTexts.clear();
 	sentFills.clear();
-	alarmShown = false;
+	alarmShown = 0;
 	show_mask(pool::DM_MAIN);
 }
 
@@ -510,6 +511,11 @@ void App::handle_key(std::uint8_t code)
 			geometryEdited = !runtime->geometry_changed(); // if refused, tick() tries again
 			break;
 		case pool::KEY_ACK_CODE:
+			if (pool::AM_SPEED == alarmShown)
+			{
+				speedLossAcknowledged = true;
+				break;
+			}
 			for (int i = 0; i < ANALOGS; i++)
 			{
 				if (Fault::None != controller.fault[i])
@@ -528,7 +534,7 @@ void App::handle_key(std::uint8_t code)
 void App::show_mask(std::uint16_t newMask)
 {
 	mask = newMask;
-	if (!alarmShown)
+	if (0 == alarmShown)
 	{
 		runtime->get_vt()->send_change_active_mask(0, mask);
 	}
@@ -588,56 +594,80 @@ void App::show_state(std::uint16_t box, std::uint16_t string, bool on, const cha
 	text(string, stopButton ? "   STOP" : (on ? onText : (english ? "   OFF" : "    KI")), 10);
 }
 
-void App::update_alarm()
+// The first fault the driver has not seen yet, -1: none
+int App::fault_to_show()
 {
-	int shown = -1;
+	int result = -1;
 	for (int i = 0; i < ANALOGS; i++)
 	{
 		if (Fault::None == controller.fault[i])
 		{
 			acknowledged &= ~(1U << i);
-			continue;
 		}
-		if (shown < 0 && 0 == (acknowledged & (1U << i)))
+		else if (result < 0 && 0 == (acknowledged & (1U << i)))
 		{
-			shown = i;
+			result = i;
 		}
 	}
-	if (shown >= 0)
+	return result;
+}
+
+void App::show_fault(int input)
+{
+	const auto &analog = config.analog[input];
+	std::string name = (SUPPLY_ANALOG == input) ? (english ? "Supply" : "Bet\xE1p") : "";
+	static const char *const NAMES[2][CIRCUITS] = { { "Kocsi", "S\xE1vtiszt\xEDt\xF3", "Lez\xE1r\xF3" }, { "Carriage", "Row cleaner", "Closer" } };
+	for (int i = 0; i < CIRCUITS; i++)
 	{
-		const auto &analog = config.analog[shown];
-		std::string name = (SUPPLY_ANALOG == shown) ? (english ? "Supply" : "Bet\xE1p") : "";
-		static const char *const NAMES[2][CIRCUITS] = { { "Kocsi", "S\xE1vtiszt\xEDt\xF3", "Lez\xE1r\xF3" }, { "Carriage", "Row cleaner", "Closer" } };
-		for (int i = 0; i < CIRCUITS; i++)
+		if (config.circuit[i].sensor == input)
 		{
-			if (config.circuit[i].sensor == shown)
-			{
-				name = NAMES[english][i];
-			}
-		}
-		char line[40];
-		switch (controller.fault[shown])
-		{
-			case Fault::Sensor:
-				std::snprintf(line, sizeof(line), "%s", english ? "No sensor signal" : "Nincs szenzorjel");
-				break;
-			case Fault::Low:
-				std::snprintf(line, sizeof(line), "%.1f bar < %.1f bar", controller.bar[shown], analog.low / 10.0);
-				break;
-			default:
-				std::snprintf(line, sizeof(line), "%.1f bar > %.1f bar", controller.bar[shown], analog.high / 10.0);
-				break;
-		}
-		text(pool::STR_ALARM1, "AIN" + std::to_string(shown) + "  " + name, 26);
-		if (!alarmShown || 0 == hal.millis() / 1000 % 2)
-		{
-			text(pool::STR_ALARM2, line, 26);
+			name = NAMES[english][i];
 		}
 	}
-	const bool show = shown >= 0;
-	if (show != alarmShown && runtime->get_vt()->send_change_active_mask(0, show ? pool::AM_FAULT : mask))
+	char line[40];
+	switch (controller.fault[input])
 	{
-		alarmShown = show;
+		case Fault::Sensor:
+			std::snprintf(line, sizeof(line), "%s", english ? "No sensor signal" : "Nincs szenzorjel");
+			break;
+		case Fault::Low:
+			std::snprintf(line, sizeof(line), "%.1f bar < %.1f bar", controller.bar[input], analog.low / 10.0);
+			break;
+		default:
+			std::snprintf(line, sizeof(line), "%.1f bar > %.1f bar", controller.bar[input], analog.high / 10.0);
+			break;
+	}
+	text(pool::STR_ALARM1, "AIN" + std::to_string(input) + "  " + name, 26);
+	if (pool::AM_FAULT != alarmShown || 0 == hal.millis() / 1000 % 2)
+	{
+		text(pool::STR_ALARM2, line, 26);
+	}
+}
+
+// The base already waited over 1 s for a missing message, so this does not flicker
+void App::check_speed(const agiso::Inputs &in)
+{
+	speedSeen |= in.speed_kmh.has_value();
+	speedLost = speedSeen && !in.speed_kmh.has_value() && controller.get_enabled();
+	speedLossAcknowledged &= speedLost; // a new loss is a new alarm
+}
+
+void App::update_alarm()
+{
+	const int input = fault_to_show();
+	std::uint16_t alarm = 0;
+	if (input >= 0)
+	{
+		show_fault(input);
+		alarm = pool::AM_FAULT;
+	}
+	else if (speedLost && !speedLossAcknowledged)
+	{
+		alarm = pool::AM_SPEED;
+	}
+	if (alarm != alarmShown && runtime->get_vt()->send_change_active_mask(0, (0 != alarm) ? alarm : mask))
+	{
+		alarmShown = alarm;
 	}
 }
 

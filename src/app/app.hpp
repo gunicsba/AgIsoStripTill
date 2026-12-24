@@ -90,6 +90,9 @@ private:
 	void fill(std::uint16_t id, std::uint16_t fillObject);
 	void led(std::uint16_t id, bool on);
 	void update_alarm();
+	int fault_to_show();
+	void show_fault(int input);
+	void check_speed(const agiso::Inputs &in);
 
 	Hal &hal;
 	const bool english;
@@ -105,8 +108,11 @@ private:
 	std::uint32_t lastSlowTick = 0;
 
 	std::uint16_t mask = 0;
-	bool alarmShown = false;
+	std::uint16_t alarmShown = 0; // the alarm mask on the screen, 0: none
 	std::uint32_t acknowledged = 0; // bits of the faults the driver has seen
+	bool speedSeen = false; // since the start: without a tractor on a bench there is nothing to lose
+	bool speedLost = false; // while the control is on
+	bool speedLossAcknowledged = false;
 	Fault reported[ANALOGS] = {}; // in the diagnostic messages
 	int calChannel = 0;
 	int outCircuit = 0;

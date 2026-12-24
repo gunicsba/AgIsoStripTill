@@ -101,6 +101,14 @@ Az **OK** Nyugta gomb visszavisz az előző oldalra. A fejlécben a HIBA addig m
 
 A nyomáshatárok gyárilag ki vannak kapcsolva, a [Bemenet](#bemenet-a-nyomásszenzorok) oldalon kell őket bepipálni.
 
+### Nincs sebességjel
+
+![Nincs sebességjel](screen_1101.png)
+
+Akkor jelenik meg, ha bekapcsolt szabályzásnál kiesik a traktor sebességjele. A nyomásszabályzás megy tovább, de a terület és a Ford/m² nem számol, amíg a jel vissza nem jön. Az **OK** Nyugta gombbal eltüntethető, és magától is eltűnik, ha a jel visszajön. Új kiesésnél újra figyelmeztet.
+
+Ha a vezérlő indulása óta még nem jött sebességjel, például műhelyben traktor nélkül, nem riaszt.
+
 ## Bemenet: a nyomásszenzorok
 
 ![Bemenet](screen_1001.png)

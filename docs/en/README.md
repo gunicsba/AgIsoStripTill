@@ -101,6 +101,14 @@ The upper line names the input and the circuit, the lower one shows the measured
 
 The pressure limits are off by default. Tick them on the [Inputs](#inputs-the-pressure-sensors) page.
 
+### No speed signal
+
+![No speed signal](screen_1101.png)
+
+Appears when the tractor's speed signal is lost while the control is on. The pressure control keeps running, but the area and Revs/m² do not count until the signal is back. **OK** ACK closes it, and it also goes away by itself when the signal returns. It warns again at the next loss.
+
+It does not appear if there has been no speed signal since the controller started, for example in a workshop without a tractor.
+
 ## Inputs: the pressure sensors
 
 ![Inputs](screen_1001.png)

@@ -55,7 +55,7 @@ StripTill --tractor     a virtual tractor: speed, PTO, hitch, port 30003
 
 The hub's ports 30000–30004 are all one bus. We use one per program: 30000 VT, 30001 TC, 30002 implement, 30003 tractor. Change it with `--interface 127.0.0.1:<port>`.
 
-The tractor window takes single keys, each press is a random step: `S`/`s` speed up/down 0.2–0.4 km/h, `P`/`p` PTO up/down 200–400 rpm, `H`/`h` hitch up/down 5–15 %, `0` stop. The implement takes commands, with Enter: `supply 50` (bar), `ain 0 1500` (mV, −1 = back to the simulation), `sensor 0 0` (sensor fault), `din 0 1`, `flow 0 42`.
+The tractor window takes single keys, each press is a random step: `S`/`s` speed up/down 0.2–0.4 km/h, `P`/`p` PTO up/down 200–400 rpm, `H`/`h` hitch up/down 5–15 %, `0` stop, `X`/`x` speed signal off/on. The implement takes commands, with Enter: `supply 50` (bar), `ain 0 1500` (mV, −1 = back to the simulation), `sensor 0 0` (sensor fault), `din 0 1`, `flow 0 42`.
 
 Build: `cmake -S . -B build && cmake --build build`. Test: `build/CoreTests`, and for the whole chain `python tests/end_to_end.py build <proemion_hub.py> out en`.
 

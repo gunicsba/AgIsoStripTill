@@ -63,6 +63,7 @@ namespace
 		SpeedMessagesInterface speeds(ecu, true, true, true, false);
 		speeds.initialize();
 		float speed = 8, pto = 540, hitch = 10;
+		bool sendSpeed = true;
 		double distance = 0;
 		// On a console every key press changes a value by a random step, like a real tractor would drift.
 		// Without one (tests, scripts) it reads lines: speed 8, pto 540, hitch 10
@@ -70,12 +71,12 @@ namespace
 		std::mt19937 generator(std::random_device{}());
 		auto step = [&](float low, float high) { return std::uniform_real_distribution<float>(low, high)(generator); };
 		auto show = [&]() {
-			std::cout << "\r" << std::fixed << std::setprecision(1) << "speed " << speed << " km/h   PTO " << std::setprecision(0) << pto << " rpm   hitch " << hitch << " %      "
+			std::cout << "\r" << std::fixed << std::setprecision(1) << "speed " << speed << (sendSpeed ? " km/h   PTO " : " km/h (not sent)   PTO ") << std::setprecision(0) << pto << " rpm   hitch " << hitch << " %      "
 			          << (keyboard.is_console() ? "" : "\n") << std::flush;
 		};
 		if (keyboard.is_console())
 		{
-			std::cout << "S / s   speed  + / -\nP / p   PTO    + / -\nH / h   hitch  up / down\n0       stop (speed 0)\n\n";
+			std::cout << "S / s   speed  + / -\nP / p   PTO    + / -\nH / h   hitch  up / down\n0       stop (speed 0)\nX / x   speed signal off / on\n\n";
 		}
 		else
 		{
@@ -111,6 +112,10 @@ namespace
 					case '0':
 						speed = 0;
 						break;
+					case 'X':
+					case 'x':
+						sendSpeed = ('x' == key);
+						break;
 					case 3: // Ctrl+C, which some consoles hand over as a key
 						running = false;
 						break;
@@ -127,6 +132,8 @@ namespace
 				in >> what >> value;
 				if ("speed" == what)
 					speed = value;
+				else if ("signal" == what)
+					sendSpeed = 0 != value;
 				else if ("pto" == what)
 					pto = value;
 				else if ("hitch" == what)
@@ -140,15 +147,18 @@ namespace
 			{
 				show();
 			}
-			const auto speedRaw = static_cast<std::uint16_t>(speed / 0.0036f);
-			distance += speed / 3.6 * 0.1 * 1000;
-			speeds.wheelBasedSpeedTransmitData.set_machine_speed(speedRaw);
-			speeds.wheelBasedSpeedTransmitData.set_machine_distance(static_cast<std::uint32_t>(distance));
-			speeds.groundBasedSpeedTransmitData.set_machine_speed(speedRaw);
-			speeds.groundBasedSpeedTransmitData.set_machine_distance(static_cast<std::uint32_t>(distance));
-			speeds.machineSelectedSpeedTransmitData.set_machine_speed(speedRaw);
-			speeds.machineSelectedSpeedTransmitData.set_machine_distance(static_cast<std::uint32_t>(distance));
-			speeds.update();
+			if (sendSpeed)
+			{
+				const auto speedRaw = static_cast<std::uint16_t>(speed / 0.0036f);
+				distance += speed / 3.6 * 0.1 * 1000;
+				speeds.wheelBasedSpeedTransmitData.set_machine_speed(speedRaw);
+				speeds.wheelBasedSpeedTransmitData.set_machine_distance(static_cast<std::uint32_t>(distance));
+				speeds.groundBasedSpeedTransmitData.set_machine_speed(speedRaw);
+				speeds.groundBasedSpeedTransmitData.set_machine_distance(static_cast<std::uint32_t>(distance));
+				speeds.machineSelectedSpeedTransmitData.set_machine_speed(speedRaw);
+				speeds.machineSelectedSpeedTransmitData.set_machine_distance(static_cast<std::uint32_t>(distance));
+				speeds.update();
+			}
 			const auto ptoRaw = static_cast<std::uint16_t>(pto * 8);
 			const std::uint8_t ptoData[8] = { static_cast<std::uint8_t>(ptoRaw), static_cast<std::uint8_t>(ptoRaw >> 8), 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
 			const std::uint8_t hitchData[8] = { static_cast<std::uint8_t>(hitch / 0.4f), static_cast<std::uint8_t>((hitch < 50 ? 0x40 : 0x00) | 0x3F), 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
