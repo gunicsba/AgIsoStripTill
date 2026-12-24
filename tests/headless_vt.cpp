@@ -5,10 +5,12 @@
 //   get <id>            print a number, string or attribute-free object's value
 //   mask                print the active mask
 //   dump <file.iop>     save the pool as it is now, so vt-render can draw the live screen
+//   stop <0|1>          the "Stop all implement operations" button: 1 pressed, 0 released
 //   wait <ms>
 #include "isobus/hardware_integration/available_can_drivers.hpp"
 #include "isobus/hardware_integration/can_hardware_interface.hpp"
 #include "isobus/isobus/can_network_manager.hpp"
+#include "isobus/isobus/isobus_shortcut_button_interface.hpp"
 #include "isobus/isobus/isobus_virtual_terminal_server.hpp"
 
 #include <fstream>
@@ -95,11 +97,14 @@ int main(int argc, char **argv)
 	{
 		HeadlessVT vt(cf);
 		vt.initialize();
+		ShortcutButtonInterface stopButton(cf, true);
+		stopButton.initialize();
 		auto run = [&](int ms) {
 			const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
 			while (std::chrono::steady_clock::now() < end)
 			{
 				vt.update();
+				stopButton.update();
 				std::this_thread::sleep_for(std::chrono::milliseconds(5));
 			}
 		};
@@ -115,6 +120,13 @@ int main(int argc, char **argv)
 			{
 				in >> a;
 				run(a);
+			}
+			else if ("stop" == what)
+			{
+				in >> a;
+				const auto state = (0 != a) ? ShortcutButtonInterface::StopAllImplementOperationsState::StopImplementOperations : ShortcutButtonInterface::StopAllImplementOperationsState::PermitAllImplementsToOperationOn;
+				stopButton.set_stop_all_implement_operations_state(state);
+				run(500);
 			}
 			else if (!ws)
 			{

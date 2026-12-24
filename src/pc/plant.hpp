@@ -87,6 +87,10 @@ public:
 		}
 	}
 
+	std::uint32_t unitNumber() override { return 75; }
+	std::uint8_t loadAddress() override { return address; }
+	void saveAddress(std::uint8_t value) override { address = value; } // only until the program ends
+
 	const Config *config = nullptr;
 	const char *fileName = nullptr;
 	float outputs[OUTPUTS] = {};
@@ -96,6 +100,7 @@ public:
 	int forced[ANALOGS] = { -1, -1, -1, -1 };
 	bool connected[ANALOGS] = { true, true, true, true };
 	bool digital[DIGITALS] = {};
+	std::uint8_t address = NO_ADDRESS;
 	bool manualClock = false;
 	std::uint32_t clock = 0;
 

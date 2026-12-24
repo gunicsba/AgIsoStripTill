@@ -99,4 +99,9 @@ public:
 	virtual void setOutput(int number, float duty) = 0; // 1..OUTPUTS, -1..1, the sign is the direction
 	virtual bool load(Config &config) = 0;
 	virtual void save(const Config &config) = 0;
+	virtual std::uint32_t unitNumber() = 0; // different on every unit, 21 bits
+	virtual std::uint8_t loadAddress() = 0; // the last address on the bus, NO_ADDRESS if there was none
+	virtual void saveAddress(std::uint8_t address) = 0;
+
+	static constexpr std::uint8_t NO_ADDRESS = 0xFE;
 };

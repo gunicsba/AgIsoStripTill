@@ -3,10 +3,13 @@
 #include "keyboard.hpp"
 #include "plant.hpp"
 
+#include "agiso_implement/implement_runtime.hpp"
+
 #include "isobus/hardware_integration/available_can_drivers.hpp"
 #include "isobus/hardware_integration/can_hardware_interface.hpp"
 #include "isobus/isobus/can_network_manager.hpp"
 #include "isobus/isobus/can_stack_logger.hpp"
+#include "isobus/isobus/isobus_speed_distance_messages.hpp"
 
 #include <csignal>
 #include <iomanip>
@@ -161,9 +164,12 @@ namespace
 		hal.fileName = settings;
 		App app(hal, english);
 		hal.config = &app.config; // which output belongs to which cylinder
-		app.start();
+		agiso::ImplementRuntime runtime(app);
+		if (!runtime.start(0))
+		{
+			return; // the log says why
+		}
 		std::cout << "Commands: supply <bar>, ain <0-3> <mV or -1>, sensor <0-3> <0|1>, din <0-2> <0|1>, flow <0|1> <Hz>\n";
-		int count = 0;
 		while (running)
 		{
 			for (const auto &line : take_lines())
@@ -187,11 +193,7 @@ namespace
 					std::cout << "?" << std::endl;
 			}
 			hal.step(0.01f);
-			app.control();
-			if (0 == ++count % 10)
-			{
-				app.update();
-			}
+			runtime.update();
 			std::this_thread::sleep_for(std::chrono::milliseconds(10));
 		}
 			}

@@ -27,6 +27,8 @@ jobs:
       - run: |
           git clone https://github.com/Open-Agriculture/AgIsoStack-plus-plus.git esp32/components/agisostack/upstream
           git -C esp32/components/agisostack/upstream checkout 7518c62
+          git clone https://github.com/gunicsba/AgIsoImplementBase.git esp32/components/agiso_implement/upstream
+          git -C esp32/components/agiso_implement/upstream checkout 47e87c5
       - uses: espressif/esp-idf-ci-action@v1
         with:
           esp_idf_version: v5.3.2
