@@ -55,8 +55,8 @@ The dot in the row and the cylinder in the drawing always have the same colour.
 | Supply | the supply pressure |
 | Speed, PTO | sent by the tractor on the ISOBUS |
 | Revs/m² | PTO revolutions per square metre |
-| Work state | YES when the machine is working and moving. Set where this comes from on the [Geometry](#geometry) page |
-| Area | area worked since power-up. It is lost when the power goes off |
+| Work state | YES when the control is on, and the machine is working and moving. Set where this comes from on the [Geometry](#geometry) page |
+| Area | area worked since power-up, with the control on. It is lost when the power goes off |
 
 ### Keys
 
@@ -82,6 +82,8 @@ On the other pages the **<<** Back key returns here.
 Settings are saved 2 seconds after a change. Wait that long before you cut the power.
 
 If the connection to the terminal is lost, the control switches itself off, because nobody could see or stop it. Switch it on again once the terminal is back.
+
+The tractor's **Stop all implement operations** button also switches the control and the output test off. The title bar shows **STOP** as long as it is pressed. The output test also ends when the terminal shows another machine. After it is released, switch the control on again with **I/O**.
 
 ## Faults
 
@@ -192,7 +194,7 @@ The pressure control works without the tractor's data. Area, Revs/m² and work s
 | Sideways (right +) | sideways offset, positive to the right |
 | Work state source | **Always:** working whenever it moves. **WORK1 switch:** a switch on the machine. **Rear hitch:** the signal of the tractor's rear hitch |
 
-After a change press **TC** To TC, so the Task Controller gets the new dimensions.
+The Task Controller and the area counter get the new dimensions when you leave the page, or at once with **TC** To TC. While the control is on they wait until it is switched off.
 
 The Task Controller sees the target and actual pressure of the circuits, the area and the PTO data. It can also set the target pressures, for example from a prescription map.
 
@@ -204,7 +206,7 @@ The Task Controller sees the target and actual pressure of the circuits, the are
 4. **Test:** check the outputs with a multimeter, and only then connect the valves.
 5. **Test, at low pressure:** check for every circuit that the right cylinder moves and that a positive value raises the pressure. With two-way and timed valves a negative value must lower it.
 6. **Inputs:** switch the fault limits on. The upper one must be below the pressure allowed for the cylinder and the hoses.
-7. **Geometry:** enter the dimensions, then press To TC.
+7. **Geometry:** enter the dimensions.
 8. **Main screen:** switch the control on with low targets, and raise them step by step.
 
 ## Troubleshooting
@@ -212,13 +214,13 @@ The Task Controller sees the target and actual pressure of the circuits, the are
 | What you see | What to check |
 |---|---|
 | the machine does not appear on the terminal | power, ISOBUS connector. Wait half a minute, then restart the terminal |
-| the control does not switch on | is the test still running |
+| the control does not switch on | is the test still running, is the title bar showing STOP |
 | it is on, but stays orange | is there enough supply pressure, are the output and sensor numbers right |
 | the pressure moves away from the target | are the two wires of the valve swapped |
 | it shows some pressure at 0 bar | zero the sensor with no pressure in the system |
 | the test does not start | is the machine standing, is the control off |
 | speed or PTO is 0 | is it grey on the Bus data page. If so, the tractor does not send it |
-| the area does not grow | is the machine moving, is the work state source right |
+| the area does not grow | is the control on, is the machine moving, is the work state source right |
 
 ## Try it without a machine
 

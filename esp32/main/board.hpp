@@ -32,6 +32,9 @@ public:
 	void setOutput(int number, float duty) override;
 	bool load(Config &config) override;
 	void save(const Config &config) override;
+	std::uint32_t unitNumber() override;
+	std::uint8_t loadAddress() override;
+	void saveAddress(std::uint8_t address) override;
 
 private:
 	bool pca_write(std::uint8_t channel, std::uint16_t on, std::uint16_t off);

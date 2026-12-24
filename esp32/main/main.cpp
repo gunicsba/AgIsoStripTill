@@ -2,6 +2,8 @@
 #include "app/app.hpp"
 #include "board.hpp"
 
+#include "agiso_implement/implement_runtime.hpp"
+
 #include "isobus/hardware_integration/can_hardware_interface.hpp"
 #include "isobus/hardware_integration/twai_plugin.hpp"
 
@@ -40,16 +42,17 @@ extern "C" void app_main()
 #else
 	static App app(hal, false);
 #endif
-	app.start();
+	static agiso::ImplementRuntime runtime(app);
+	if (!runtime.start(0))
+	{
+		ESP_LOGE("main", "The implement did not start");
+		return;
+	}
 	TickType_t wake = xTaskGetTickCount();
-	for (int count = 1;; count++)
+	while (true)
 	{
 		hal.poll();
-		app.control();
-		if (0 == count % 10)
-		{
-			app.update();
-		}
+		runtime.update();
 		vTaskDelayUntil(&wake, pdMS_TO_TICKS(10));
 	}
 }

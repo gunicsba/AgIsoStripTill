@@ -55,8 +55,8 @@ A kör sorában lévő jelzés és a rajzon a munkahenger mindig ugyanazt a szí
 | Betáp | a tápnyomás |
 | Sebesség, TLT | a traktor küldi az ISOBUS-on |
 | Ford/m² | hány TLT-fordulat jut egy négyzetméterre |
-| Munkahelyzet | IGEN, ha a gép dolgozik és halad. Azt, hogy miből tudja, a [Geometria](#geometria) oldalon lehet megadni |
-| Terület | a bekapcsolás óta megmunkált terület. Kikapcsoláskor nullázódik |
+| Munkahelyzet | IGEN, ha a szabályzás be van kapcsolva, a gép dolgozik és halad. Azt, hogy miből tudja, a [Geometria](#geometria) oldalon lehet megadni |
+| Terület | a bekapcsolás óta megmunkált terület, amíg a szabályzás be volt kapcsolva. Kikapcsoláskor nullázódik |
 
 ### Gombok
 
@@ -82,6 +82,8 @@ A többi oldalról a **<<** Vissza gomb hoz ide.
 A beállítások a módosítás után 2 másodperccel mentődnek. Ennyit várj, mielőtt elveszed az áramot.
 
 Ha megszakad a kapcsolat a terminállal, a szabályzás magától kikapcsol, mert nem lehetne látni és leállítani. A kapcsolat visszatérése után újra be kell kapcsolni.
+
+A traktor **minden munkagép leállítása** gombja (Stop all implement operations) is kikapcsolja a szabályzást és a kimenettesztet. Amíg be van nyomva, a fejlécben **STOP** látszik. A kimenetteszt akkor is leáll, ha a terminál egy másik gép képernyőjére vált. Felengedés után az **I/O** gombbal kell újra bekapcsolni.
 
 ## Hibajelzés
 
@@ -192,7 +194,7 @@ A nyomásszabályzás a traktor adatai nélkül is működik. A terület, a Ford
 | Oldalra (jobb +) | oldalirányú eltolás, jobbra pozitív |
 | Munkahelyzet jele | **Mindig:** haladáskor dolgozik. **WORK1 kapcs.:** a gépre szerelt kapcsoló. **Függesztés:** a traktor hátsó függesztésének jele |
 
-Módosítás után nyomd meg a **TC** TC-nek gombot, így kapja meg a Task Controller az új méreteket.
+Az új méreteket a Task Controller és a területszámláló akkor kapja meg, amikor kilépsz az oldalról, vagy azonnal a **TC** TC-nek gombbal. Bekapcsolt szabályzásnál megvárja a kikapcsolást.
 
 A Task Controller a körök cél- és tényleges nyomását, a területet és a TLT adatait látja, és a célnyomást át is állíthatja, például kijuttatási térképről.
 
@@ -204,7 +206,7 @@ A Task Controller a körök cél- és tényleges nyomását, a területet és a 
 4. **Teszt:** multiméterrel ellenőrizd a kimeneteket, és csak ezután kösd be a szelepeket.
 5. **Teszt, kis nyomással:** nézd meg körönként, hogy a jó henger mozdul-e, és pozitív értéknél nő-e a nyomás. Kétirányú és impulzus szelepnél a negatív értéknek csökkentenie kell.
 6. **Bemenet:** kapcsold be a hibahatárokat. A felső a henger és a tömlők megengedett nyomása alatt legyen.
-7. **Geometria:** add meg a méreteket, majd TC-nek gomb.
+7. **Geometria:** add meg a méreteket.
 8. **Főképernyő:** kis célnyomással kapcsold be a szabályzást, és fokozatosan emeld.
 
 ## Mi a teendő, ha…
@@ -212,13 +214,13 @@ A Task Controller a körök cél- és tényleges nyomását, a területet és a 
 | Jelenség | Mit nézz meg |
 |---|---|
 | nem jelenik meg a gép a terminálon | tápfeszültség, ISOBUS csatlakozó. Várj fél percet, majd indítsd újra a terminált |
-| nem kapcsol be a szabályzás | fut-e még a teszt |
+| nem kapcsol be a szabályzás | fut-e még a teszt, STOP látszik-e a fejlécben |
 | bekapcsoltam, de narancssárga marad | elég-e a betáp nyomás, jó-e a kimenet és a szenzor száma |
 | a nyomás a céltól ellenkező irányba megy | fel van-e cserélve a szelep két vezetéke |
 | 0 bar nyomásnál is mutat valamennyit | nullázd a szenzort nyomásmentes állapotban |
 | nem indul a teszt | áll-e a gép, ki van-e kapcsolva a szabályzás |
 | 0 a sebesség vagy a TLT | a Buszadat oldalon szürke-e. Ha igen, a traktor nem küldi |
-| nem nő a terület | halad-e a gép, jó-e a „Munkahelyzet jele” beállítás |
+| nem nő a terület | be van-e kapcsolva a szabályzás, halad-e a gép, jó-e a „Munkahelyzet jele” beállítás |
 
 ## Kipróbálás gép nélkül
 

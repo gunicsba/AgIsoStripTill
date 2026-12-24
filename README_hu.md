@@ -21,7 +21,7 @@
 - **Tesztoldal:** minden kimenet külön állítható −100 és +100 % között, mellette az összes bemenet élőben. Csak álló gépnél és kikapcsolt szabályzásnál indul, és 60 másodperc tétlenség után magától leáll.
 - **Traktor üzenetek:** radar/GPS-, kerék- és kiválasztott sebesség, első és hátsó TLT, hátsó függesztés.
 - **TLT fordulat/m²:** `fordulat / (sebesség × munkaszélesség)`, a Task Controllernek is megy.
-- **Geometria:** sorok, sortáv, csatlakozás, eltolás. Ebből készül a DDOP; módosítás után a *TC-nek* gomb küldi el újra.
+- **Geometria:** sorok, sortáv, csatlakozás, eltolás. Ebből készül a DDOP, módosítás után újra elküldi.
 
 ### Szeleptípusok
 
@@ -67,6 +67,9 @@ A lábkiosztás leírása: [AgOpenShop ESP32 Rate board](https://claude.ai/artif
 cd esp32/components/agisostack
 git clone https://github.com/Open-Agriculture/AgIsoStack-plus-plus.git upstream
 git -C upstream checkout 7518c62
+cd ../agiso_implement
+git clone https://github.com/gunicsba/AgIsoImplementBase.git upstream
+git -C upstream checkout 47e87c5
 cd ../.. && idf.py build flash monitor     # ESP-IDF 5.3
 ```
 
@@ -91,7 +94,7 @@ Az `end_to_end.py` a futás közbeni állapotot is elmenti (`live_*.iop`). A le�
 | Hely | Tartalom |
 |---|---|
 | `src/core` | mérés, szelepek, hibák, teszt; ISOBUS és ESP32 nélkül |
-| `src/app` | VT, TC, traktor üzenetek |
+| `src/app` | a gép az [AgIsoImplementBase](https://github.com/gunicsba/AgIsoImplementBase) alapra építve: képernyők, saját TC-értékek, TLT és függesztés. A cím, a diagnosztika, a kapcsolatok, a terület és a biztonsági leállás a bázis dolga |
 | `src/pc` | PC-s program és a szimulált gép |
 | `esp32` | az RCv1.7 panel firmware-e |
 | `tools`, `pool`, `include` | képernyőgenerátor és amit készít |

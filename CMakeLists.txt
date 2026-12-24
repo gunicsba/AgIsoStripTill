@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.18)
 project(AgIsoStripTill CXX C)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -15,11 +15,23 @@ FetchContent_Declare(
   GIT_REPOSITORY https://github.com/Open-Agriculture/AgIsoStack-plus-plus.git
   GIT_TAG 7518c62)
 FetchContent_MakeAvailable(AgIsoStack)
+# What every implement does on the bus. SOURCE_SUBDIR has no CMakeLists.txt, so its template and tests are not built
+FetchContent_Declare(
+  AgIsoImplementBase
+  GIT_REPOSITORY https://github.com/gunicsba/AgIsoImplementBase.git
+  GIT_TAG 47e87c5
+  SOURCE_SUBDIR include)
+FetchContent_MakeAvailable(AgIsoImplementBase)
 find_package(Threads REQUIRED)
+
+file(GLOB BASE_SOURCES ${agisoimplementbase_SOURCE_DIR}/src/*.cpp)
+add_library(ImplementBase STATIC ${BASE_SOURCES})
+target_include_directories(ImplementBase PUBLIC ${agisoimplementbase_SOURCE_DIR}/include)
+target_link_libraries(ImplementBase PUBLIC isobus::Isobus isobus::HardwareIntegration isobus::Utility Threads::Threads)
 
 add_executable(StripTill src/pc/main.cpp src/app/app.cpp src/app/ddop.cpp src/core/control.cpp)
 target_include_directories(StripTill PRIVATE include)
-target_link_libraries(StripTill PRIVATE isobus::Isobus isobus::HardwareIntegration isobus::Utility Threads::Threads)
+target_link_libraries(StripTill PRIVATE ImplementBase)
 
 enable_testing()
 add_executable(CoreTests tests/test_core.cpp src/core/control.cpp)

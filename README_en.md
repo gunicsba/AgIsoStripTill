@@ -21,7 +21,7 @@
 - **Test page:** every output can be set from −100 to +100 %, next to all inputs live. It only starts at standstill with the control off, and stops after 60 seconds without a change.
 - **Tractor messages:** radar/GPS, wheel and selected speed, front and rear PTO, rear hitch.
 - **PTO revolutions per m²:** `rpm / (speed × working width)`, also sent to the Task Controller.
-- **Geometry:** rows, row spacing, connection, offsets. The DDOP is built from it; *To TC* sends it again after a change.
+- **Geometry:** rows, row spacing, connection, offsets. The DDOP is built from it, and is sent again after a change.
 
 ### Valve types
 
@@ -67,6 +67,9 @@ Pinout: [AgOpenShop ESP32 Rate board](https://claude.ai/artifact/KNkvet8QCzuHFW9
 cd esp32/components/agisostack
 git clone https://github.com/Open-Agriculture/AgIsoStack-plus-plus.git upstream
 git -C upstream checkout 7518c62
+cd ../agiso_implement
+git clone https://github.com/gunicsba/AgIsoImplementBase.git upstream
+git -C upstream checkout 47e87c5
 cd ../.. && idf.py build flash monitor     # ESP-IDF 5.3
 ```
 
@@ -93,7 +96,7 @@ vt-render --pool pool/strip_till_en.iop --out docs/en
 | Place | Contents |
 |---|---|
 | `src/core` | measuring, valves, faults, test; no ISOBUS and no ESP32 |
-| `src/app` | VT, TC, tractor messages |
+| `src/app` | the machine on [AgIsoImplementBase](https://github.com/gunicsba/AgIsoImplementBase): screens, its own TC values, PTO and hitch. The base does the address, diagnostics, connections, area and the safe state |
 | `src/pc` | PC program and the simulated machine |
 | `esp32` | firmware for the RCv1.7 board |
 | `tools`, `pool`, `include` | screen generator and its output |

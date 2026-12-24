@@ -1,18 +1,16 @@
-// Device description for the Task Controller, built from the geometry page.
+// The strip-till's own part of the device description. The base (AgIsoImplementBase) describes the geometry.
 #pragma once
 #include "../core/config.hpp"
-#include "isobus/isobus/can_NAME.hpp"
-#include "isobus/isobus/isobus_device_descriptor_object_pool.hpp"
+#include "agiso_implement/implement.hpp"
 
-#include <memory>
+#include <string>
 
 namespace ddop
 {
-	// Element numbers
-	constexpr std::uint16_t DEVICE = 0;
-	constexpr std::uint16_t CONNECTOR = 1;
-	constexpr std::uint16_t FRAME = 2;
-	constexpr std::uint16_t CIRCUIT_1 = 3; // and the next ones
+	constexpr std::uint16_t CIRCUIT_1 = agiso::ddop::FIRST_OWN_ELEMENT; // element number, and the next ones
 
-	std::shared_ptr<isobus::DeviceDescriptorObjectPool> build(const Config &config, isobus::NAME name, bool english);
+	bool extend(isobus::DeviceDescriptorObjectPool &pool, bool english);
+
+	// The base's names in Hungarian, and "Frame" for its "Boom"
+	std::string translate(const std::string &text, bool english);
 }

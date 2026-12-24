@@ -3,6 +3,7 @@
 #include "driver/ledc.h"
 #include "driver/pulse_cnt.h"
 #include "esp_log.h"
+#include "esp_mac.h"
 #include "esp_timer.h"
 #include "nvs.h"
 #include "nvs_flash.h"
@@ -230,6 +231,36 @@ void RateBoard::save(const Config &config)
 	if (ESP_OK == nvs_open("striptill", NVS_READWRITE, &handle))
 	{
 		nvs_set_blob(handle, "config", &config, sizeof(config));
+		nvs_commit(handle);
+		nvs_close(handle);
+	}
+}
+
+std::uint32_t RateBoard::unitNumber()
+{
+	std::uint8_t mac[6] = {};
+	ESP_ERROR_CHECK(esp_efuse_mac_get_default(mac));
+	return ((mac[3] & 0x1FU) << 16) | (mac[4] << 8) | mac[5]; // the last 21 bits, the front ones are Espressif's
+}
+
+std::uint8_t RateBoard::loadAddress()
+{
+	std::uint8_t address = NO_ADDRESS;
+	nvs_handle_t handle;
+	if (ESP_OK == nvs_open("striptill", NVS_READONLY, &handle))
+	{
+		nvs_get_u8(handle, "address", &address); // leaves it alone when there is none
+		nvs_close(handle);
+	}
+	return address;
+}
+
+void RateBoard::saveAddress(std::uint8_t address)
+{
+	nvs_handle_t handle;
+	if (ESP_OK == nvs_open("striptill", NVS_READWRITE, &handle))
+	{
+		nvs_set_u8(handle, "address", address);
 		nvs_commit(handle);
 		nvs_close(handle);
 	}
