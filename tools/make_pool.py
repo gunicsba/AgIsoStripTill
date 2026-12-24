@@ -11,6 +11,7 @@ Layout: data masks 480 x 480, soft keys 60 x 60; AgIsoStack++ rescales the pool 
 Draw it with vt-render (tools/render.sh or .bat) to see every screen as PNG, without a CAN bus.
 """
 
+import math
 import pathlib
 
 from vt_pool import *  # noqa: F403
@@ -72,6 +73,124 @@ EN = dict(
     alarm="FAULT", off="OFF", lang="en")
 
 
+def smooth(points, steps=5):
+    """A closed curve through the points (Catmull-Rom)."""
+    result = []
+    for i in range(len(points)):
+        a, b, c, d = (points[(i + k) % len(points)] for k in (-1, 0, 1, 2))
+        for n in range(steps):
+            t = n / steps
+            result.append(tuple(0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t +
+                                       (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3) for k in (0, 1)))
+    return result
+
+
+def row_unit(p):
+    """Side view of one row unit. The three cylinders CYL1-3 get the colour of their circuit's state from the ECU.
+
+    The coordinates are those of a 600 x 340 side view of the machine, front on the left.
+    """
+    X, Y = 0.6, 0.5  # a bit wider than in reality, the screen has more room sideways
+    frame, edge = rgb(5, 1, 0), rgb(2, 0, 0)
+    steel, shine, rubber = rgb(2, 2, 2), rgb(3, 3, 3), rgb(1, 1, 1)
+    items = []
+
+    def place(x, y):
+        return 186 + (x - 75) * X, 340 + (y - 18) * Y
+
+    def shape(points, colour, line, name=None):  # points on the screen
+        x0, y0 = (int(min(q[k] for q in points)) for k in (0, 1))
+        local = [(round(x - x0), round(y - y0)) for x, y in points]
+        local = [q for i, q in enumerate(local) if q != local[i - 1]]
+        w, h = (max(q[k] for q in local) + 1 for k in (0, 1))
+        items.append((p.polygon(w, h, local, colour, line, object_id=name and oid(name), name=name), x0, y0))
+
+    def body(points, colour=frame, line=edge, curved=True):
+        shape([place(*q) for q in (smooth(points) if curved else points)], colour, line)
+
+    def beam(start, end, width, colour, line=BLACK, name=None):
+        (x1, y1), (x2, y2) = place(*start), place(*end)
+        length = math.hypot(x2 - x1, y2 - y1)
+        nx, ny = (y2 - y1) / length * width / 2, (x1 - x2) / length * width / 2
+        shape([(x1 + nx, y1 + ny), (x2 + nx, y2 + ny), (x2 - nx, y2 - ny), (x1 - nx, y1 - ny)], colour, line, name)
+
+    def disc(x, y, *rings):  # (diameter, colour, line) on the screen, from the outside
+        cx, cy = place(x, y)
+        for size, fill, line in rings:
+            items.append((p.ellipse(size, size, fill, line), round(cx - size / 2), round(cy - size / 2)))
+
+    def toothed(x, y, outer, inner, teeth, slant, colour):
+        cx, cy = place(x, y)
+        points = []
+        for i in range(teeth):
+            for turn, r in ((0, inner), (slant, outer), (slant + 0.35, outer), (0.5, inner)):
+                angle = 2 * math.pi * (i + turn) / teeth
+                points.append((cx + r / 2 * math.cos(angle), cy + r / 2 * math.sin(angle)))
+        shape(points, colour, BLACK)
+
+    def spring(start, end, width, coils):
+        beam(start, end, 3, steel)
+        for i in range(coils):
+            x, y = (start[k] + (end[k] - start[k]) * (i + 0.5) / coils for k in (0, 1))
+            dx, dy = (end[k] - start[k] for k in (0, 1))
+            length = math.hypot(dx, dy)
+            beam((x - dy / length * width, y + dx / length * width), (x + dy / length * width, y - dx / length * width), 2, rubber)
+
+    def hose(points, colour):
+        line = []
+        for i in range(len(points) - 1):
+            a, b, c, d = (points[min(max(i + k, 0), len(points) - 1)] for k in (-1, 0, 1, 2))
+            line += smooth([a, b, c, d])[5:10]
+        line = [place(*q) for q in line + [points[-1]]]
+        shape(line + [(x, y + 1) for x, y in line[::-1]], colour, colour)
+
+    def cylinder(number, start, middle, end, label):
+        beam(middle, end, 5, SILVER)  # rod
+        beam(start, middle, 14, GREY, name=f"CYL{number}")
+        for pin in (start, end):
+            disc(*pin, (7, SILVER, BLACK))
+        x, y = place(*label)
+        items.append((p.text(12, 16, str(number), BLACK, F12x16, CENTER | MIDDLE), round(x - 6), round(y - 8)))
+
+    # Behind the frame
+    disc(166, 222, (52, steel, BLACK), (42, steel, shine), (12, frame, edge))  # opening disc
+    body([(326, 140), (346, 140), (348, 245), (338, 270), (322, 290), (302, 290), (322, 266), (328, 240)], steel, BLACK, False)  # tine
+    beam((292, 50), (334, 140), 5, steel)
+    # Parallelogram and headstock
+    beam((112, 52), (205, 52), 9, frame, edge)
+    beam((112, 98), (205, 98), 9, frame, edge)
+    body([(96, 38), (120, 38), (120, 48), (110, 54), (110, 96), (122, 102), (122, 110), (102, 110), (96, 100)], frame, edge, False)
+    beam((100, 28), (122, 28), 7, shine)  # valve block
+    spring((108, 134), (186, 144), 8, 9)
+    # Frame, with its window
+    body([(194, 44), (222, 42), (262, 56), (306, 80), (345, 100), (372, 124), (402, 132), (440, 128), (474, 148), (492, 182), (498, 222),
+          (482, 226), (470, 188), (446, 160), (412, 156), (384, 162), (340, 158), (290, 164), (240, 170), (180, 174), (110, 176), (98, 164),
+          (112, 154), (160, 154), (196, 140), (204, 112), (194, 80)])
+    body([(222, 66), (250, 72), (290, 94), (318, 112), (312, 126), (270, 132), (232, 140), (218, 126), (222, 96)], BACKGROUND, edge)
+    # Tools in front of it
+    disc(122, 212, (45, rubber, BLACK), (35, steel, shine), (25, rubber, BLACK), (9, SILVER, BLACK))  # gauge wheel
+    toothed(263, 227, 38, 30, 16, 0.1, steel)  # row cleaner
+    disc(263, 227, (12, frame, edge), (5, SILVER, BLACK))
+    body([(238, 158), (256, 156), (272, 184), (290, 200), (284, 212), (266, 204), (248, 186)])
+    spring((246, 116), (246, 160), 7, 6)
+    disc(366, 208, (52, steel, BLACK), (42, steel, shine), (30, steel, shine))  # side disc
+    body([(358, 80), (374, 80), (376, 206), (366, 216), (356, 206)], frame, edge, False)
+    disc(366, 206, (7, SILVER, BLACK))
+    toothed(488, 220, 50, 32, 16, 0.75, rubber)  # press wheel
+    disc(488, 220, (34, rubber, BLACK), (24, BACKGROUND, BLACK), (10, frame, edge))
+    body([(476, 160), (488, 170), (497, 220), (488, 228), (480, 220)])
+    beam((470, 116), (468, 148), 6, frame, edge)
+    for bolt in ((205, 52), (205, 98), (112, 52), (112, 98), (330, 128), (400, 144), (206, 158)):
+        disc(*bolt, (6, SILVER, BLACK))
+    hose([(116, 26), (170, 16), (212, 26), (226, 44)], BLACK)
+    hose([(104, 30), (92, 60), (104, 84), (124, 92)], BLACK)
+    hose([(300, 70), (350, 72), (376, 96), (388, 106)], BLUE)  # air
+    cylinder(1, (124, 92), (166, 72), (196, 56), (74, 74))  # hydraulic: carriage
+    cylinder(2, (226, 44), (274, 82), (308, 112), (276, 40))  # hydraulic: row cleaner
+    cylinder(3, (386, 106), (442, 112), (470, 116), (420, 78))  # air: closer
+    return items
+
+
 def build(t):
     p = Pool()
     L = LEFT | MIDDLE
@@ -102,8 +221,8 @@ def build(t):
     m = header(t["title"], [(p.rect(170, 30, GREY, object_id=oid("OBJ_STATUS"), name="OBJ_STATUS"), 302, 5),
                             (string("STR_STATUS", 170, 30, t["off"].ljust(10), F16x24, WHITE, C), 302, 5)])
     for i in range(CIRCUITS):
-        y = 46 + i * 80
-        m += [(p.rect(468, 76, PANEL, GREY), 6, y),
+        y = 44 + i * 74
+        m += [(p.rect(468, 71, PANEL, GREY), 6, y),
               (p.text(160, 24, t["circuits"][i], BLACK, F12x16, L), 14, y + 1),
               (p.ellipse(22, 22, GREY, BLACK, 1, object_id=oid(f"LED_C{i + 1}"), name=f"LED_C{i + 1}"), 16, y + 42),
               (num(f"OUT_DUTY{i + 1}", 60, 24, 100, 1.0, 0, F12x16, off=-100), 40, y + 41), (p.text(20, 24, "%", LABEL, F12x16, L), 102, y + 41),
@@ -119,19 +238,12 @@ def build(t):
              ("OUT_PTO", t["pto"], t["rpm"], 0, 1.0, 0), ("OUT_REVS", t["revs"], "", 0, 0.01, 2)]
     for i, (name, label, unit, v, s, d) in enumerate(tiles):
         x = 6 + i * 118
-        m += [(p.rect(114, 66, PANEL, GREY), x, 288), (p.text(106, 16, label, LABEL, F8x12, L), x + 5, 291),
-              (num(name, 102, 26, v, s, d, F16x24), x + 5, 308), (p.text(102, 14, unit, LABEL, F8x12, RIGHT | MIDDLE), x + 5, 336)]
-    m += [(p.text(150, 22, t["work"], LABEL, F12x16, L), 12, 360), (string("STR_WORK", 60, 22, "-".ljust(4)), 170, 360),
-          (p.text(100, 22, t["area"], LABEL, F12x16, L), 246, 360), (num("OUT_AREA", 90, 22, 0, 0.01, 2, F12x16), 340, 360),
-          (p.text(30, 22, "ha", LABEL, F12x16, L), 434, 360)]
-    # A generic row unit: 1 gauge wheel, 2 opening disc, 3 row cleaner, 4 tine, 5 side discs, 6 press wheel
-    steel, rubber = rgb(2, 2, 3), rgb(1, 1, 1)
-    m += [(p.polygon(440, 26, [(0, 12), (300, 0), (440, 18), (440, 26), (300, 10), (0, 24)], rgb(4, 2, 0), BLACK), 20, 390)]
-    for n, (x, d, col) in enumerate([(16, 54, rubber), (70, 62, steel), (158, 42, steel), (0, 0, 0), (290, 58, steel), (404, 48, rubber)], 1):
-        if d:
-            m += [(p.ellipse(d, d, col, BLACK), x, 476 - d), (p.text(d, 20, str(n), WHITE, F12x16, C), x, 476 - d // 2 - 10)]
-    m += [(p.polygon(34, 72, [(18, 0), (30, 0), (30, 52), (4, 72), (0, 66), (18, 48)], rgb(4, 2, 0), BLACK), 228, 404),
-          (p.text(16, 20, "4", BLACK, F12x16, C), 210, 430)]
+        m += [(p.rect(114, 66, PANEL, GREY), x, 267), (p.text(106, 16, label, LABEL, F8x12, L), x + 5, 270),
+              (num(name, 102, 26, v, s, d, F16x24), x + 5, 287), (p.text(102, 14, unit, LABEL, F8x12, RIGHT | MIDDLE), x + 5, 315)]
+    m += [(p.text(150, 22, t["work"], LABEL, F12x16, L), 12, 346), (string("STR_WORK", 60, 22, "-".ljust(4), F16x24), 12, 370),
+          (p.text(100, 22, t["area"], LABEL, F12x16, L), 12, 414), (num("OUT_AREA", 90, 26, 0, 0.01, 2, F16x24), 12, 438),
+          (p.text(30, 26, "ha", LABEL, F12x16, L), 108, 438)]
+    m += row_unit(p)
     # --- Analog calibration ----------------------------------------------------------------
     cal = header(t["cal_title"], [(string("STR_CAL_CH", 160, 40, "AIN0".ljust(10), F16x24, YELLOW), 310, 0)])
     rows = [(t["raw"], num("OUT_CAL_RAW", 110, 32, 0, 1.0, 0), "mV"), (t["value"], num("OUT_CAL_VALUE", 110, 32, 10000, 0.1, 1, colour=BLUE, off=-10000), "bar"),

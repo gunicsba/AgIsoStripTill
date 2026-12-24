@@ -4,6 +4,8 @@
 
 > ⚠️ **A starting point, not a finished product.** It is tested end to end on a PC with a simulated machine. The board firmware compiles, but it **has not run on a real board or machine yet**. It is not AEF certified and has no emergency stop. Only connect it to real cylinders if you can shut the hydraulics off separately.
 
+**[Operating manual with pictures](docs/en/README.md):** what every screen and key does, first start, troubleshooting.
+
 | Main screen | Calibration | Test |
 |---|---|---|
 | ![](docs/en/screen_1000.png) | ![](docs/en/screen_1001.png) | ![](docs/en/screen_1003.png) |
@@ -84,7 +86,7 @@ python tools/make_pool.py
 vt-render --pool pool/strip_till_en.iop --out docs/en
 ```
 
-`end_to_end.py` also saves the running state (`live_*.iop`). The pictures above were made that way, with live values.
+`end_to_end.py` also saves the screens as they look while it runs (`live_*.iop`). The pictures of the manual are drawn from these, with live values: `python tools/render_docs.py <vt-render> out docs/en`.
 
 ## Layout
 

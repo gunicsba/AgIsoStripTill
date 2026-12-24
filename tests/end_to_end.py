@@ -88,6 +88,8 @@ try:
     check("pool accepted", "ok" in answer("pool parsed"))
     check("main screen", mask() == IDS["DM_MAIN"])
     check("off after power-up", get("OUT_DUTY1") == "100")
+    wait(1500)
+    dump("off")
     key("KEY_ONOFF")
     wait(9000)
     for i, target in ((1, 600), (2, 600), (3, 40)):
@@ -120,6 +122,8 @@ try:
     dump("alarm")
     key("KEY_ACK")
     check("back after the acknowledge", mask() == IDS["DM_MAIN"])
+    wait(800)
+    dump("fault")
     tell(ecu, "supply 180")
     key("KEY_ONOFF")
     key("KEY_OUT")

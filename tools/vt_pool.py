@@ -155,12 +155,12 @@ class Pool:
         return self.add(object_id or self.auto(), u8(15) + u16(line) + u16(w) + u16(h) + u8(0) + u8(0) + u8(0) + u16(fill) + u8(0),
                         refs=[line, fill], name=name)
 
-    def polygon(self, w, h, points, fill_colour, line_colour, line_width=1):
+    def polygon(self, w, h, points, fill_colour, line_colour, line_width=1, object_id=None, name=None):
         line = self.line(line_colour, line_width)
         fill = self.fill(fill_colour)
         body = (u8(16) + u16(w) + u16(h) + u16(line) + u16(fill) + u8(0) + u8(len(points)) + u8(0) +
                 b"".join(u16(x) + u16(y) for x, y in points))
-        return self.add(self.auto(), body, refs=[line, fill])
+        return self.add(object_id or self.auto(), body, refs=[line, fill], name=name)
 
     def bar(self, object_id, w, h, value, colour, ticks=0, target=None, name=None, maximum=100, var=NONE):
         options = 0x01 | 0x10 | 0x20  # border, horizontal, grows to the right

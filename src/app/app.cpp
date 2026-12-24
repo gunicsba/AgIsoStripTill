@@ -443,10 +443,18 @@ void App::text(std::uint16_t id, std::string value, std::size_t length)
 
 void App::fill(std::uint16_t id, std::uint16_t fillObject)
 {
-	const bool rectangle = (pool::OBJ_STATUS == id) || (pool::OBJ_TEST == id);
+	std::uint8_t attribute = 7; // of an ellipse
+	if (pool::OBJ_STATUS == id || pool::OBJ_TEST == id)
+	{
+		attribute = 5; // of a rectangle
+	}
+	else if (pool::CYL1 == id || pool::CYL2 == id || pool::CYL3 == id)
+	{
+		attribute = 4; // of a polygon
+	}
 	const auto sent = sentFills.find(id);
 	if (sendBudget > 0 && (sentFills.end() == sent || sent->second != fillObject) &&
-	    vt->send_change_attribute(id, rectangle ? 5 : 7, static_cast<std::uint32_t>(fillObject)))
+	    vt->send_change_attribute(id, attribute, static_cast<std::uint32_t>(fillObject)))
 	{
 		sentFills[id] = fillObject;
 		sendBudget--;
@@ -616,6 +624,7 @@ void App::update()
 		fill(pool::OBJ_STATUS, fault ? pool::FILL_RED : (controller.get_enabled() ? pool::FILL_GREEN : pool::FILL_GREY));
 		text(pool::STR_STATUS, fault ? (english ? "  FAULT" : "   HIBA") : (controller.get_enabled() ? (english ? "    ON" : "    BE") : (english ? "   OFF" : "    KI")), 10);
 		static constexpr std::uint16_t LEDS[] = { pool::LED_C1, pool::LED_C2, pool::LED_C3 };
+		static constexpr std::uint16_t CYLINDERS[] = { pool::CYL1, pool::CYL2, pool::CYL3 };
 		static constexpr std::uint16_t ACTUAL[] = { pool::OUT_ACTUAL1, pool::OUT_ACTUAL2, pool::OUT_ACTUAL3 };
 		static constexpr std::uint16_t DUTY[] = { pool::OUT_DUTY1, pool::OUT_DUTY2, pool::OUT_DUTY3 };
 		for (int i = 0; i < CIRCUITS; i++)
@@ -624,7 +633,9 @@ void App::update()
 			const int sensor = std::max(0, std::min<int>(circuit.sensor, ANALOGS - 1));
 			const float actual = controller.bar[sensor];
 			const bool good = std::fabs(actual - circuit.target / 10.0f) <= circuit.deadband / 10.0f * 1.5f;
-			fill(LEDS[i], Fault::None != controller.fault[sensor] ? pool::FILL_RED : (!controller.get_enabled() ? pool::FILL_GREY : (good ? pool::FILL_GREEN : pool::FILL_ORANGE)));
+			const std::uint16_t state = Fault::None != controller.fault[sensor] ? pool::FILL_RED : (!controller.get_enabled() ? pool::FILL_GREY : (good ? pool::FILL_GREEN : pool::FILL_ORANGE));
+			fill(LEDS[i], state);
+			fill(CYLINDERS[i], state);
 			number(ACTUAL[i], not_negative(config.analog[sensor].fine ? round_to_int(actual * 10) : round_to_int(actual) * 10));
 			number(DUTY[i], round_to_int(controller.duty[i] * 100) + 100);
 		}
