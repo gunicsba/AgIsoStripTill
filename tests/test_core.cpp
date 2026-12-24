@@ -60,6 +60,20 @@ int main()
 		for (float o : b.hal.outputs)
 			CHECK(0 == o);
 	}
+	{ // the + and - buttons
+		Config c;
+		step_target(c, 0, 1);
+		CHECK(610 == c.circuit[0].target); // 1 bar on the 250 bar sensor
+		step_target(c, 2, -1);
+		CHECK(39 == c.circuit[2].target); // 0.1 bar on the 10 bar sensor
+		CHECK(600 == c.circuit[1].target);
+		c.circuit[0].target = 5;
+		step_target(c, 0, -1);
+		CHECK(0 == c.circuit[0].target);
+		c.circuit[0].target = MAX_TARGET - 5;
+		step_target(c, 0, 1);
+		CHECK(MAX_TARGET == c.circuit[0].target);
+	}
 	{ // timed: 50 % of 100 ms on, 400 ms pause
 		CircuitConfig c;
 		c.mode = Timed;

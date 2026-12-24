@@ -21,6 +21,7 @@ YOFF = -50000  # offset of the signed geometry values
 
 IDS = {}
 KEYS = {}
+BUTTONS = {}
 _ids = iter(range(6000, 9000))
 
 
@@ -33,11 +34,12 @@ def oid(name):
 MASKS = {"DM_MAIN": 1000, "DM_CAL": 1001, "DM_OUT": 1002, "DM_TEST": 1003, "DM_BUS": 1004, "DM_GEO": 1005, "AM_FAULT": 1100}
 KEY_NAMES = ["KEY_ONOFF", "KEY_CAL", "KEY_OUT", "KEY_TEST", "KEY_BUS", "KEY_GEO", "KEY_HOME", "KEY_PREV", "KEY_NEXT",
              "KEY_ZERO", "KEY_TEST_ONOFF", "KEY_ALL_OFF", "KEY_DDOP", "KEY_ACK"]
+FIRST_BUTTON_CODE = 21  # the +/- buttons on the main screen: minus 1, plus 1, minus 2, ...
 
 HU = dict(
     title="Strip-till", on="BE/KI", cal="Bemenet", out="Kimenet", test="Teszt", bus="Buszadat", geo="Geometria", home="Vissza",
     prev="Balra", next="Jobbra", zero="Nullázás", all_off="Mind 0", ddop="TC-nek", ack="Nyugta",
-    circuits=["1 Sorelem", "2 Kés", "3 Henger"], target="CÉL", actual="AKT", output="Kimenet",
+    circuits=["1 Kocsi", "2 Sávtisztító", "3 Lezáró"], target="CÉL", actual="AKT", output="Kimenet",
     supply="Betáp", speed="Sebesség", pto="TLT", revs="Ford/m²", rpm="1/min", work="Munkahelyzet", area="Terület",
     cal_title="Analóg bemenet", raw="Mért jel", value="Nyomás", offset="Nullpont (offset)", div="Osztó: mV / bar",
     fine="0,1 bar kijelzés", low="Hiba ez alatt", high="Hiba e fölött", delay="Hiba késleltetés",
@@ -54,7 +56,7 @@ HU = dict(
 EN = dict(
     title="Strip-till", on="ON/OFF", cal="Inputs", out="Outputs", test="Test", bus="Bus data", geo="Geometry", home="Back",
     prev="Left", next="Right", zero="Set zero", all_off="All 0", ddop="To TC", ack="ACK",
-    circuits=["1 Row unit", "2 Tine", "3 Roller"], target="TARGET", actual="ACTUAL", output="Output",
+    circuits=["1 Carriage", "2 Row cleaner", "3 Closer"], target="TARGET", actual="ACTUAL", output="Output",
     supply="Supply", speed="Speed", pto="PTO", revs="Revs/m²", rpm="rpm", work="Work state", area="Area",
     cal_title="Analog input", raw="Measured signal", value="Pressure", offset="Zero point (offset)", div="Divisor: mV / bar",
     fine="0.1 bar display", low="Fault below", high="Fault above", delay="Fault delay",
@@ -102,13 +104,17 @@ def build(t):
     for i in range(CIRCUITS):
         y = 46 + i * 80
         m += [(p.rect(468, 76, PANEL, GREY), 6, y),
-              (p.text(150, 24, t["circuits"][i], BLACK, F12x16, L), 14, y + 6),
+              (p.text(160, 24, t["circuits"][i], BLACK, F12x16, L), 14, y + 1),
               (p.ellipse(22, 22, GREY, BLACK, 1, object_id=oid(f"LED_C{i + 1}"), name=f"LED_C{i + 1}"), 16, y + 42),
-              (num(f"OUT_DUTY{i + 1}", 60, 24, 100, 1.0, 0, F12x16, off=-100), 44, y + 41), (p.text(20, 24, "%", LABEL, F12x16, L), 108, y + 41),
-              (p.text(100, 18, t["target"], LABEL, F12x16, C), 160, y + 5),
-              (inp(f"IN_TARGET{i + 1}", 100, 40, 600, 0, 2500, 0.1, 1, F16x24), 160, y + 27),
-              (p.text(130, 18, t["actual"], LABEL, F12x16, C), 282, y + 5),
-              (num(f"OUT_ACTUAL{i + 1}", 130, 40, 598, 0.1, 1, F24x32, off=0), 278, y + 27), (p.text(48, 40, "bar", LABEL, F16x24, L), 416, y + 27)]
+              (num(f"OUT_DUTY{i + 1}", 60, 24, 100, 1.0, 0, F12x16, off=-100), 40, y + 41), (p.text(20, 24, "%", LABEL, F12x16, L), 102, y + 41),
+              (p.text(86, 18, t["target"], LABEL, F12x16, C), 176, y + 5),
+              (inp(f"IN_TARGET{i + 1}", 86, 44, 600, 0, 2500, 0.1, 1, F16x24), 176, y + 26),
+              (p.text(120, 18, t["actual"], LABEL, F12x16, C), 312, y + 5),
+              (num(f"OUT_ACTUAL{i + 1}", 120, 44, 598, 0.1, 1, F24x32, off=0), 312, y + 26), (p.text(38, 44, "bar", LABEL, F12x16, L), 435, y + 26)]
+        for k, (what, sign, x) in enumerate((("MINUS", "-", 126), ("PLUS", "+", 264))):
+            name, code = f"BTN_{what}{i + 1}", FIRST_BUTTON_CODE + i * 2 + k
+            BUTTONS[name] = code
+            m += [(p.button(oid(name), 48, 44, code, [(p.text(40, 36, sign, BLACK, F24x32, C), 0, 0)], name=name), x, y + 26)]
     tiles = [("OUT_SUPPLY", t["supply"], "bar", 1800, 0.1, 1), ("OUT_SPEED", t["speed"], "km/h", 80, 0.1, 1),
              ("OUT_PTO", t["pto"], t["rpm"], 0, 1.0, 0), ("OUT_REVS", t["revs"], "", 0, 0.01, 2)]
     for i, (name, label, unit, v, s, d) in enumerate(tiles):
@@ -141,7 +147,7 @@ def build(t):
                 (p.text(48, 32, "bar", LABEL, F12x16, L), 418, y + 7)]
     cal += row(392, t["delay"], inp("IN_CAL_DELAY", 110, 32, 20, 0, 600, 0.1, 1), "s")
     # --- Output settings -------------------------------------------------------------------
-    out = header(t["out_title"], [(string("STR_OUT_CH", 160, 40, t["circuits"][0].ljust(10), F16x24, YELLOW), 310, 0)])
+    out = header(t["out_title"], [(string("STR_OUT_CH", 216, 40, t["circuits"][0].ljust(13), F16x24, YELLOW), 258, 0)])
     rows = [(t["mode"], lst("IN_MODE", 170, 32, 0, t["modes"]), ""), (t["channel"], inp("IN_CHANNEL", 110, 32, 9, 1, OUTPUTS, 1.0, 0), ""),
             (t["sensor"], inp("IN_SENSOR", 110, 32, 0, 0, ANALOGS - 1, 1.0, 0), ""), (t["kp"], inp("IN_KP", 110, 32, 40, 0, 100, 1.0, 0), ""),
             (t["ki"], inp("IN_KI", 110, 32, 30, 0, 100, 1.0, 0), ""), (t["db"], inp("IN_DB", 110, 32, 10, 0, 200, 0.1, 1), "bar"),
@@ -246,6 +252,7 @@ def main():
     lines = ["// Generated by tools/make_pool.py, do not edit", "#pragma once", "#include <cstdint>", "namespace pool", "{"]
     lines += [f"constexpr std::uint16_t {n} = {i};" for n, i in sorted(names.items(), key=lambda x: x[1])]
     lines += [f"constexpr std::uint8_t {n}_CODE = {c};" for n, (_, c) in KEYS.items()]
+    lines += [f"constexpr std::uint8_t {n}_CODE = {c};" for n, c in BUTTONS.items()]
     lines += ["}", ""]
     (ROOT / "include" / "pool_ids.hpp").write_text("\n".join(lines))
     lines = ["// Generated by tools/make_pool.py, do not edit", "#pragma once", "#include <cstdint>", "namespace pool", "{"]

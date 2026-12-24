@@ -8,6 +8,7 @@ constexpr int OUTPUTS = 10; // 1-8: section outputs, 9-10: motor outputs M1 and 
 constexpr int DIGITALS = 3; // WORK1, BIN1, BIN2
 constexpr int FLOWS = 2;
 constexpr int SUPPLY_ANALOG = 3; // AIN3 measures the supply pressure
+constexpr std::int32_t MAX_TARGET = 2500; // 0.1 bar
 
 enum ValveMode : std::int32_t
 {

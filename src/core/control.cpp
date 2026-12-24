@@ -21,6 +21,16 @@ float to_bar(const AnalogConfig &config, float milliVolts)
 	return (milliVolts - config.offset_mV) / divisor;
 }
 
+void step_target(Config &config, int circuit, int direction)
+{
+	constexpr float SIGNAL_SPAN_MV = 4000; // 0.5-4.5 V
+	auto &settings = config.circuit[circuit];
+	const auto &analog = config.analog[static_cast<int>(clamp(settings.sensor, 0, ANALOGS - 1))];
+	const float range = SIGNAL_SPAN_MV * 10 / std::max<std::int32_t>(1, analog.divisor); // bar
+	const std::int32_t step = (range > 50) ? 10 : 1;
+	settings.target = std::max<std::int32_t>(0, std::min(settings.target + direction * step, MAX_TARGET));
+}
+
 float run_valve(const CircuitConfig &config, ValveState &state, float target, float actual, std::uint32_t now)
 {
 	const float low = clamp(config.minPwm / 100.0f, 0, 1);

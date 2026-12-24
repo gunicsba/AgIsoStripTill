@@ -17,6 +17,9 @@ struct ValveState
 // bar = (mV - offset) / divisor
 float to_bar(const AnalogConfig &config, float milliVolts);
 
+// One press of + or - (direction 1 or -1) on the target: 1 bar, or 0.1 bar if the sensor measures 50 bar or less
+void step_target(Config &config, int circuit, int direction);
+
 // Returns the output, -1..1. Call it often (every 5-20 ms); pulses are as exact as the calls.
 float run_valve(const CircuitConfig &config, ValveState &state, float target_bar, float actual_bar, std::uint32_t now_ms);
 
