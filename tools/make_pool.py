@@ -32,7 +32,7 @@ def oid(name):
     return IDS[name]
 
 
-MASKS = {"DM_MAIN": 1000, "DM_CAL": 1001, "DM_OUT": 1002, "DM_TEST": 1003, "DM_BUS": 1004, "DM_GEO": 1005, "AM_FAULT": 1100}
+MASKS = {"DM_MAIN": 1000, "DM_CAL": 1001, "DM_OUT": 1002, "DM_TEST": 1003, "DM_BUS": 1004, "DM_GEO": 1005, "AM_FAULT": 1100, "AM_SPEED": 1101}
 KEY_NAMES = ["KEY_ONOFF", "KEY_CAL", "KEY_OUT", "KEY_TEST", "KEY_BUS", "KEY_GEO", "KEY_HOME", "KEY_PREV", "KEY_NEXT",
              "KEY_ZERO", "KEY_TEST_ONOFF", "KEY_ALL_OFF", "KEY_DDOP", "KEY_ACK"]
 FIRST_BUTTON_CODE = 21  # the +/- buttons on the main screen: minus 1, plus 1, minus 2, ...
@@ -53,7 +53,8 @@ HU = dict(
     geo_title="Gép geometria", rows="Sorok száma", spacing="Sortáv", width="Munkaszélesség", conn="Csatlakozás",
     conns=["3 pont, függ.", "3 pont, félf.", "Vonórúd", "Gömbfej"], x="Hátra: csatlakozástól", y="Oldalra (jobb +)",
     worksrc="Munkahelyzet jele", works=["Mindig", "WORK1 kapcs.", "Függesztés"], geo_hint="Módosítás után: TC-nek gomb",
-    alarm="HIBA", off="KI", lang="hu")
+    alarm="HIBA", no_speed="NINCS SEBESSÉGJEL", no_speed_1="A traktor nem küldi.", no_speed_2="A szabályzás megy tovább.",
+    off="KI", lang="hu")
 EN = dict(
     title="Strip-till", on="ON/OFF", cal="Inputs", out="Outputs", test="Test", bus="Bus data", geo="Geometry", home="Back",
     prev="Left", next="Right", zero="Set zero", all_off="All 0", ddop="To TC", ack="ACK",
@@ -70,7 +71,8 @@ EN = dict(
     geo_title="Implement geometry", rows="Number of rows", spacing="Row spacing", width="Working width", conn="Connection",
     conns=["3-pt mounted", "3-pt semi-m.", "Drawbar", "Ball hitch"], x="Back from connection", y="Sideways (right +)",
     worksrc="Work state source", works=["Always", "WORK1 switch", "Rear hitch"], geo_hint="After a change press To TC",
-    alarm="FAULT", off="OFF", lang="en")
+    alarm="FAULT", no_speed="NO SPEED SIGNAL", no_speed_1="The tractor sends none.", no_speed_2="The control keeps running.",
+    off="OFF", lang="en")
 
 
 def smooth(points, steps=5):
@@ -313,11 +315,14 @@ def build(t):
     # Top view: tractor, connection point and the toolbar
     geo += [(p.rect(60, 40, rgb(0, 3, 0), BLACK), 210, 392), (p.rect(4, 22, BLACK), 238, 432), (p.ellipse(10, 10, RED, BLACK), 235, 430),
             (p.rect(280, 10, rgb(4, 2, 0), BLACK), 100, 454), *[(p.rect(6, 12, BLACK), 116 + i * 48, 464) for i in range(6)]]
-    # --- Alarm -----------------------------------------------------------------------------
-    alarm = [(p.polygon(120, 104, [(60, 0), (120, 104), (0, 104)], YELLOW, BLACK, 3), 180, 40), (p.text(40, 60, "!", BLACK, F32x48, C), 220, 76),
-             (p.text(480, 40, t["alarm"], WHITE, F32x32, C), 0, 170), (p.rect(460, 120, WHITE, BLACK, 2), 10, 230),
+    # --- Alarms ----------------------------------------------------------------------------
+    sign = [(p.polygon(120, 104, [(60, 0), (120, 104), (0, 104)], YELLOW, BLACK, 3), 180, 40), (p.text(40, 60, "!", BLACK, F32x48, C), 220, 76),
+            (p.rect(460, 120, WHITE, BLACK, 2), 10, 230)]
+    alarm = [*sign, (p.text(480, 40, t["alarm"], WHITE, F32x32, C), 0, 170),
              (string("STR_ALARM1", 440, 40, "AIN3".ljust(26), F16x24, BLACK, C), 20, 240),
              (string("STR_ALARM2", 440, 40, "".ljust(26), F16x24, RED, C), 20, 294)]
+    no_speed = [*sign, (p.text(480, 40, t["no_speed"], WHITE, F24x32, C), 0, 170),
+                (p.text(440, 40, t["no_speed_1"], BLACK, F16x24, C), 20, 240), (p.text(440, 40, t["no_speed_2"], BLACK, F16x24, C), 20, 294)]
 
     # --- Keys ------------------------------------------------------------------------------
     icons = dict(KEY_ONOFF=("I/O", t["on"]), KEY_CAL=("IN", t["cal"]), KEY_OUT=("OUT", t["out"]), KEY_TEST=("T", t["test"]),
@@ -341,6 +346,7 @@ def build(t):
                              ("DM_BUS", 2004, bus), ("DM_GEO", 2005, geo)):
         p.data_mask(MASKS[name], skm, items, name=name)
     p.alarm_mask(MASKS["AM_FAULT"], 2100, alarm, name="AM_FAULT")
+    p.alarm_mask(MASKS["AM_SPEED"], 2100, no_speed, name="AM_SPEED")
     p.working_set(MASKS["DM_MAIN"], [(p.text(60, 30, "Strip", DARK_GREEN, F12x16, C), 0, 2), (p.text(60, 26, "till", DARK_GREEN, F12x16, C), 0, 30)])
     # the working set carries its language code at the end
     ws = p.objects[0]
