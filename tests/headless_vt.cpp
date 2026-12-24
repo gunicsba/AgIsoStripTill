@@ -1,5 +1,6 @@
 // A Virtual Terminal without a screen, for testing over the hub. It reads commands from the standard input:
 //   key <code>          press a soft key (KEY_..._CODE in pool_ids.hpp)
+//   button <id> <code> [n]  press a button on the screen (BTN_...), and hold it for n repeats
 //   set <id> <value>    enter a value into an input object
 //   get <id>            print a number, string or attribute-free object's value
 //   mask                print the active mask
@@ -127,6 +128,21 @@ int main(int argc, char **argv)
 				run(50);
 				vt.send_soft_key_activation_message(VirtualTerminalBase::KeyActivationCode::ButtonUnlatchedOrReleased, id, 0, static_cast<std::uint8_t>(a), ws->get_control_function());
 				run(500);
+			}
+			else if ("button" == what)
+			{
+				int repeats = 0;
+				in >> a >> b >> repeats;
+				auto send = [&](VirtualTerminalBase::KeyActivationCode state, int ms) {
+					vt.send_button_activation_message(state, static_cast<std::uint16_t>(a), 1000, static_cast<std::uint8_t>(b), ws->get_control_function());
+					run(ms);
+				};
+				send(VirtualTerminalBase::KeyActivationCode::ButtonPressedOrLatched, 200);
+				for (int i = 0; i < repeats; i++)
+				{
+					send(VirtualTerminalBase::KeyActivationCode::ButtonStillHeld, 200);
+				}
+				send(VirtualTerminalBase::KeyActivationCode::ButtonUnlatchedOrReleased, 300);
 			}
 			else if ("set" == what)
 			{

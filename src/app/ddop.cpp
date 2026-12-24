@@ -19,6 +19,8 @@ namespace
 	constexpr std::uint8_t TOTAL = static_cast<std::uint8_t>(ProcessData::AvailableTriggerMethods::Total);
 	constexpr std::uint16_t MM = 900, M = 901, M2 = 902, BAR = 903, RPM = 904, REVS = 905;
 
+	static const char *const NAMES[2][CIRCUITS] = { { "Kocsi", "Savtisztito", "Lezaro" }, { "Carriage", "Row cleaner", "Closer" } };
+
 	std::uint16_t ddi(DataDescriptionIndex index)
 	{
 		return static_cast<std::uint16_t>(index);
@@ -48,9 +50,17 @@ std::shared_ptr<DeviceDescriptorObjectPool> ddop::build(const Config &config, NA
 		link(parent, next++);
 	};
 
-	// The structure label changes with the geometry, so the TC does not reuse an old description
+	// The structure label changes with the geometry and the names, so the TC does not reuse an old description
 	const auto &geometry = config.geometry;
-	const std::uint32_t mix = static_cast<std::uint32_t>(geometry.rows * 31 + geometry.spacing_mm * 7919 + geometry.connection * 104729 + geometry.x_mm * 13 + geometry.y_mm * 65537) & 0xFFFFFF;
+	std::uint32_t names = 0;
+	for (const char *text : NAMES[english])
+	{
+		for (; *text; text++)
+		{
+			names = names * 31 + static_cast<std::uint8_t>(*text);
+		}
+	}
+	const std::uint32_t mix = (names + static_cast<std::uint32_t>(geometry.rows * 31 + geometry.spacing_mm * 7919 + geometry.connection * 104729 + geometry.x_mm * 13 + geometry.y_mm * 65537)) & 0xFFFFFF;
 	char label[8];
 	std::snprintf(label, sizeof(label), "%c%06X", english ? 'E' : 'H', static_cast<unsigned int>(mix));
 	const std::array<std::uint8_t, 7> localization = { static_cast<std::uint8_t>(english ? 'e' : 'h'), static_cast<std::uint8_t>(english ? 'n' : 'u'), 0x50, 0x00, 0x55, 0x55, 0xFF };
@@ -75,7 +85,6 @@ std::shared_ptr<DeviceDescriptorObjectPool> ddop::build(const Config &config, NA
 	// There is no DDI for revolutions per area; the general "count per area" is the closest one
 	process(frame, english ? "PTO revs/m2" : "TLT ford/m2", DataDescriptionIndex::ActualCountPerAreaApplicationRate, REVS, DEFAULT_SET, ON_CHANGE | ON_TIME);
 
-	static const char *const NAMES[2][CIRCUITS] = { { "Sorelem", "Kes", "Henger" }, { "Row unit", "Tine", "Roller" } };
 	for (int i = 0; i < CIRCUITS; i++)
 	{
 		const auto circuit = element(NAMES[english][i], CIRCUIT_1 + i, device, Element::Type::Function);

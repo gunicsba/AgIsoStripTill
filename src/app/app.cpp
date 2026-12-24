@@ -136,6 +136,15 @@ void App::start()
 		}
 	};
 	vt->get_vt_soft_key_event_dispatcher().add_listener(onKey);
+	vt->get_vt_button_event_dispatcher().add_listener([this](const VirtualTerminalClient::VTKeyEvent &event) {
+		// The VT repeats "still held", so holding a button keeps changing the value
+		if (VirtualTerminalClient::KeyActivationCode::ButtonPressedOrLatched == event.keyEvent ||
+		    VirtualTerminalClient::KeyActivationCode::ButtonStillHeld == event.keyEvent)
+		{
+			const std::lock_guard<std::recursive_mutex> lock(mutex);
+			events.push_back({ true, event.objectID, event.keyNumber });
+		}
+	});
 	vt->get_vt_change_numeric_value_event_dispatcher().add_listener([this](const VirtualTerminalClient::VTChangeNumericValueEvent &event) {
 		const std::lock_guard<std::recursive_mutex> lock(mutex);
 		events.push_back({ false, event.objectID, event.value });
@@ -316,6 +325,14 @@ void App::leave_test()
 
 void App::handle_key(std::uint8_t code)
 {
+	if (code >= pool::BTN_MINUS1_CODE && code < pool::BTN_MINUS1_CODE + 2 * CIRCUITS)
+	{
+		const int button = code - pool::BTN_MINUS1_CODE; // minus 1, plus 1, minus 2, ...
+		step_target(config, button / 2, (button % 2) ? 1 : -1);
+		saveNeeded = true;
+		saveTime = hal.millis();
+		return;
+	}
 	switch (code)
 	{
 		case pool::KEY_ONOFF_CODE:
@@ -455,7 +472,7 @@ void App::update_alarm()
 	{
 		const auto &analog = config.analog[shown];
 		std::string name = (SUPPLY_ANALOG == shown) ? (english ? "Supply" : "Bet\xE1p") : "";
-		static const char *const NAMES[2][CIRCUITS] = { { "Sorelem", "K\xE9s", "Henger" }, { "Row unit", "Tine", "Roller" } };
+		static const char *const NAMES[2][CIRCUITS] = { { "Kocsi", "S\xE1vtiszt\xEDt\xF3", "Lez\xE1r\xF3" }, { "Carriage", "Row cleaner", "Closer" } };
 		for (int i = 0; i < CIRCUITS; i++)
 		{
 			if (config.circuit[i].sensor == shown)
@@ -627,8 +644,8 @@ void App::update()
 	}
 	else if (pool::DM_OUT == mask)
 	{
-		static const char *const NAMES[2][CIRCUITS] = { { "1 Sorelem", "2 K\xE9s", "3 Henger" }, { "1 Row unit", "2 Tine", "3 Roller" } };
-		text(pool::STR_OUT_CH, NAMES[english][outCircuit], 10);
+		static const char *const NAMES[2][CIRCUITS] = { { "1 Kocsi", "2 S\xE1vtiszt\xEDt\xF3", "3 Lez\xE1r\xF3" }, { "1 Carriage", "2 Row cleaner", "3 Closer" } };
+		text(pool::STR_OUT_CH, NAMES[english][outCircuit], 13);
 	}
 	else if (pool::DM_TEST == mask)
 	{
@@ -723,7 +740,7 @@ bool App::on_tc_command(std::uint16_t element, std::uint16_t dataIndex, std::int
 	if (element >= ddop::CIRCUIT_1 && element < ddop::CIRCUIT_1 + CIRCUITS && ddi(DataDescriptionIndex::SetpointDownforcePressure) == dataIndex)
 	{
 		// A prescription map sets the target. It is not saved to the flash.
-		app.config.circuit[element - ddop::CIRCUIT_1].target = not_negative(std::min<std::int32_t>(value / (PASCAL_PER_BAR / 10), 2500));
+		app.config.circuit[element - ddop::CIRCUIT_1].target = not_negative(std::min<std::int32_t>(value / (PASCAL_PER_BAR / 10), MAX_TARGET));
 		return true;
 	}
 	return false;

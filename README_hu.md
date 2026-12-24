@@ -12,7 +12,8 @@
 
 ## Mit tud
 
-- **3 nyomáskör, CÉL és AKT nyomással.** A nevük most Sorelem, Kés és Henger, a `tools/make_pool.py`, az `app.cpp` és a `ddop.cpp` elején írhatók át.
+- **3 nyomáskör, CÉL és AKT nyomással.** A nevük Kocsi, Sávtisztító és Lezáró, a `tools/make_pool.py`, az `app.cpp` és a `ddop.cpp` elején írhatók át.
+- **CÉL nyomás a főképernyőn, − / + gombbal**, nyomva tartva folyamatosan. Egy lépés 1 bar, legfeljebb 50 baros szenzornál 0,1 bar. A számra koppintva pontos érték is beírható.
 - **Bemenet-kalibráció** mind a 4 analóg bemenethez: `bar = (mV − nullpont) / osztó`. A *Nullázás* gomb az éppen mért jelet veszi nullának. A kijelzés 0,1 vagy 1 bar lépésű.
 - **Hibahatár alul és felül**, külön pipával és késleltetéssel. A betáp nyomás az AIN3. Az alsó határ csak bekapcsolt szabályzásnál riaszt. A felső határ felett a kör leszabályoz.
 - **Tesztoldal:** minden kimenet külön állítható −100 és +100 % között, mellette az összes bemenet élőben. Csak álló gépnél és kikapcsolt szabályzásnál indul, és 60 másodperc tétlenség után magától leáll.

@@ -193,6 +193,11 @@ class Pool:
         return self.add(object_id, u8(5) + u8(bg) + u8(key_code) + u8(len(items)) + u8(0) + children(items),
                         refs=[i for i, _, _ in items], name=name)
 
+    def button(self, object_id, w, h, key_code, items, bg=KEY_BG, border=BLACK, name=None):
+        """Touch button on a data mask. The border takes 4 pixels on every side, items are placed inside it."""
+        return self.add(object_id, u8(6) + u16(w) + u16(h) + u8(bg) + u8(border) + u8(key_code) + u8(0) + u8(len(items)) + u8(0) +
+                        children(items), refs=[i for i, _, _ in items], name=name)
+
     def working_set(self, active_mask, items):
         body = (u8(0) + u8(PANEL) + u8(1) + u16(active_mask) + u8(len(items)) + u8(0) + u8(1) + children(items) + b"hu")
         self.add(0, body, refs=[active_mask] + [i for i, _, _ in items])

@@ -12,7 +12,8 @@
 
 ## What it does
 
-- **3 pressure circuits with TARGET and ACTUAL.** They are called Row unit, Tine and Roller for now; change the names in `tools/make_pool.py`, `app.cpp` and `ddop.cpp`.
+- **3 pressure circuits with TARGET and ACTUAL.** They are called Carriage, Row cleaner and Closer; change the names in `tools/make_pool.py`, `app.cpp` and `ddop.cpp`.
+- **TARGET on the main screen with − / + buttons**, hold one to keep changing it. One step is 1 bar, or 0.1 bar with a sensor of up to 50 bar. Tap the number to enter an exact value.
 - **Input calibration** for all 4 analog inputs: `bar = (mV − zero point) / divisor`. *Set zero* takes the present signal as zero. Values are shown in 0.1 or 1 bar steps.
 - **Low and high fault limits**, each with its own checkbox, and a delay. AIN3 is the supply pressure. The low limit only counts while the control is on. Above the high limit the circuit backs off.
 - **Test page:** every output can be set from −100 to +100 %, next to all inputs live. It only starts at standstill with the control off, and stops after 60 seconds without a change.

@@ -1,6 +1,6 @@
 """Hub + simulated tractor + strip-till ECU + a VT without a screen, all on this computer.
 
-    python tests/end_to_end.py <build folder> <proemion_hub.py> <output folder> [hu|en]
+    python tests/end_to_end.py <build folder> <proemion_hub.py> <output folder> [hu|en] [first port]
 
 Checks the whole chain and saves the screens as they look with live values (live_*.iop), to draw with vt-render.
 """
@@ -16,6 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 IDS = {k: int(v) for k, v in re.findall(r"(\w+) = (\d+);", (ROOT / "include/pool_ids.hpp").read_text())}
 build, hub, out = (pathlib.Path(a).resolve() for a in sys.argv[1:4])
 lang = sys.argv[4] if len(sys.argv) > 4 else "hu"
+port = int(sys.argv[5]) if len(sys.argv) > 5 else 30000  # another one leaves a running hub alone
 out.mkdir(parents=True, exist_ok=True)
 folder = tempfile.mkdtemp()
 
@@ -41,6 +42,10 @@ def answer(start_text):
 
 def key(name):
     tell(vt, f"key {IDS[name + '_CODE']}")
+
+
+def button(name, repeats=0):
+    tell(vt, f"button {IDS[name]} {IDS[name + '_CODE']} {repeats}")
 
 
 def wait(ms):
@@ -72,12 +77,12 @@ def check(what, ok, seen=""):
 
 
 results = []
-processes = [start("hub", sys.executable, hub, "--stats", "0", "--no-isoaglib")]
+processes = [start("hub", sys.executable, hub, "--listen", f"127.0.0.1:{port}", "--stats", "0", "--no-isoaglib")]
 try:
     time.sleep(1)
-    ecu = start("ecu", build / "StripTill", "--lang", lang)
-    tractor = start("tractor", build / "StripTill", "--tractor")
-    vt = start("vt", build / "HeadlessVT", "127.0.0.1:30000")
+    ecu = start("ecu", build / "StripTill", "--lang", lang, "--interface", f"127.0.0.1:{port + 2}")
+    tractor = start("tractor", build / "StripTill", "--tractor", "--interface", f"127.0.0.1:{port + 3}")
+    vt = start("vt", build / "HeadlessVT", f"127.0.0.1:{port}")
     processes += [ecu, tractor, vt]
     wait(9000)
     check("pool accepted", "ok" in answer("pool parsed"))
@@ -88,6 +93,13 @@ try:
     for i, target in ((1, 600), (2, 600), (3, 40)):
         actual = int(get(f"OUT_ACTUAL{i}"))
         check(f"circuit {i} reaches its target", abs(actual - target) <= 15, f"{actual / 10} bar of {target / 10}")
+    button("BTN_PLUS1", 4)
+    button("BTN_MINUS2")
+    button("BTN_PLUS3")
+    wait(6000)
+    for i, target in ((1, 650), (2, 590), (3, 41)):
+        check(f"circuit {i}: the buttons change the target", get(f"IN_TARGET{i}") == str(target), get(f"IN_TARGET{i}"))
+        check(f"circuit {i} follows it", abs(int(get(f"OUT_ACTUAL{i}")) - target) <= 15, get(f"OUT_ACTUAL{i}"))
     check("speed from the bus", abs(int(get("OUT_SPEED")) - 80) <= 1)
     check("PTO from the bus", get("OUT_PTO") == "540")
     revs = int(get("OUT_REVS")) / 100
