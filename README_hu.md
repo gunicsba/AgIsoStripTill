@@ -4,6 +4,8 @@
 
 > ⚠️ **Kiindulási váz, nem kész termék.** PC-n, szimulált géppel végig ki van próbálva. A panelre szánt firmware lefordul, de **valódi panelen és gépen még nem futott**. Nem AEF-tanúsított, és nincs benne biztonsági vészleállítás. Éles munkahengerre csak úgy kösd rá, hogy a hidraulikát külön is el tudod zárni.
 
+**[Kezelési leírás képekkel](docs/hu/README.md):** melyik képernyő és gomb mit csinál, beüzemelés, hibakeresés.
+
 | Főképernyő | Kalibráció | Teszt |
 |---|---|---|
 | ![](docs/hu/screen_1000.png) | ![](docs/hu/screen_1001.png) | ![](docs/hu/screen_1003.png) |
@@ -82,7 +84,7 @@ python tools/make_pool.py
 vt-render --pool pool/strip_till_hu.iop --out docs/hu
 ```
 
-Az `end_to_end.py` a futás közbeni állapotot is elmenti (`live_*.iop`), a fenti képek is így, élő értékekkel készültek.
+Az `end_to_end.py` a futás közbeni állapotot is elmenti (`live_*.iop`). A leírás képei ebből készülnek, élő értékekkel: `python tools/render_docs.py <vt-render> out docs/hu`.
 
 ## Felépítés
 
